@@ -1,0 +1,1212 @@
+diff --git a/css/bridge.css b/css/bridge.css
+index 4349d90c12f62b2458f7ff417955285d6e8864fe..d69d8378d70d9df370edf90a91acea694bd8ba66 100644
+--- a/css/bridge.css
++++ b/css/bridge.css
+@@ -1,143 +1,120 @@
+ #bridge {
+-	position: fixed;
+-	inset: 0;
+-	z-index: 5;
+-	overflow: hidden;
+-	background: #211638;
+-	color: #fff6dc;
+-	text-align: center;
+-	font-family: Georgia, serif;
+-	--unit: min(1vw, 1.72vh);
+-	--piece: clamp(44px, calc(5.4 * var(--unit)), 80px);
+-}
+-#bridge [hidden], #bridge[hidden] { display: none !important; }
+-#bridge canvas { width: 100%; height: 100%; touch-action: none; }
++	position:fixed;
++	inset:0;
++	z-index:5;
++	overflow:hidden;
++	background:white;
++	color:#282828;
++	text-align:center;
++	font:300 18px Helvetica,Arial,sans-serif;
++	--unit:min(1vw,1.72vh);
++}
++#bridge [hidden], #bridge[hidden] {display:none !important}
++#bridge canvas {width:100%;height:100%;touch-action:none}
+ #bridge header, #bridge .message, #bridge .hint, #bridge .city {
+-	position: absolute;
+-	pointer-events: none;
+-	text-shadow: 0 2px 10px #32193680;
++	position:absolute;
++	pointer-events:none;
+ }
+-#bridge header, #bridge .message, #bridge .hint { left: 0; right: 0; }
+-#bridge header { top: 6%; }
++#bridge header, #bridge .message, #bridge .hint {left:0;right:0}
++#bridge header {top:7%}
+ #bridge h1 {
+-	font-size: clamp(24px, calc(4.5 * var(--unit)), 84px);
+-	font-weight: 400;
+-	letter-spacing: -.035em;
+-	margin: 0;
+-}
+-#bridge .progress { margin-top: 1.8vh; display: flex; justify-content: center; gap: .5em; }
+-#bridge .progress i {
+-	width: clamp(18px, 2.35vw, 36px);
+-	height: 5px;
+-	background: #120c2f60;
+-	border: 1px solid #ffddc277;
+-	border-radius: 5px;
+-}
+-#bridge .progress .lit { background: #ffda88; box-shadow: 0 0 10px #ff9e4f; }
++	font-size:clamp(24px,calc(3.6 * var(--unit)),58px);
++	letter-spacing:-.04em;
++	font-weight:300;
++	margin:0;
++}
++#bridge .progress {margin:1.5vh auto 0;display:flex;justify-content:center;gap:.38em}
++#bridge .progress i {width:10px;height:10px;border-radius:50%;border:1px solid #bbb}
++#bridge .progress .lit {background:#ca2336;border-color:#ca2336}
+ #bridge .city {
+-	top: 48%;
+-	transform: translate(-50%,-50%);
+-	font: 600 clamp(10px, calc(1.13 * var(--unit)), 19px) Arial, sans-serif;
+-	letter-spacing: .14em;
+-	text-transform: uppercase;
+-	padding: .55em .94em;
+-	background: #26183fe0;
+-	border: 1px solid #fff0b982;
+-	border-radius: 40px;
++	top:var(--city-top,20%); transform:translate(-50%,-50%);
++	font-size:clamp(14px,calc(2 * var(--unit)),30px);
++	color:#646464;
+ }
+-#bridge .west { left: 15%; }
+-#bridge .east { left: 85%; }
+-#bridge .active { background: #fff1c9; color: #552644; text-shadow: none; }
++#bridge .west {left:15%}
++#bridge .east {left:85%}
++#bridge .active {color:#bf1d32}
+ #bridge .hint {
+-	bottom: 3.2%;
+-	font: 500 clamp(13px, calc(1.65 * var(--unit)), 24px)/1.4 system-ui, sans-serif;
+-	padding: 0 3%;
++	bottom:3%; padding:0 4%;
++	color:#555;font-size:clamp(14px,calc(1.45 * var(--unit)),23px);
++	line-height:1.3;
+ }
+-#bridge button { cursor: pointer; touch-action: manipulation; }
+-#bridge button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+-#bridge .piece, #bridge .gold {
+-	position: absolute;
+-	transform: translate(-50%, -50%);
+-	padding: 0;
++#bridge button {cursor:pointer;touch-action:manipulation}
++#bridge button:focus-visible {outline:2px solid #a91c34;outline-offset:4px}
++#bridge .piece, #bridge .last-door {
++	position:absolute;
++	transform:translate(-50%,-50%);
++	padding:0;border:0;background:transparent;
+ }
+ #bridge .piece {
+-	border: none;
+-	background: none;
+-	width: var(--piece);
+-	height: var(--piece);
+-	border-radius: 50%;
+-}
+-#bridge .piece svg {
+-	width: 100%;
+-	height: 100%;
+-	filter: drop-shadow(0 3px 0 #861244) drop-shadow(0 0 9px #ff586eb0);
+-	animation: bridge-bob 2.1s ease-in-out infinite alternate;
+-}
+-#bridge .piece:hover svg, #bridge .piece:focus-visible svg { filter: drop-shadow(0 0 9px #ffeca8); }
+-@keyframes bridge-bob { to { transform: translateY(-9%); } }
+-#bridge .message { top: 5%; padding: 0 5%; }
+-#bridge .message p {
+-	font-size: clamp(22px, calc(3.2 * var(--unit)), 62px);
+-	line-height: 1.14;
+-	max-width: 29em;
+-	margin: auto;
+-	text-wrap: balance;
+-}
++	width:clamp(44px,calc(5.2 * var(--unit)),90px);
++	height:clamp(44px,calc(5.2 * var(--unit)),90px);
++	border-radius:50%;
++}
++#bridge .piece::before {
++	content:"♥";display:block;
++	font:clamp(29px,calc(3.55 * var(--unit)),64px)/1 Arial,sans-serif;
++	color:#cf2338;text-shadow:0 0 15px #df183944;
++	animation:bridge-bob 1.5s ease-in-out infinite alternate;
++	animation-delay:inherit;
++}
++#bridge .piece:hover::before {color:#e51532;text-shadow:0 0 15px #eb173c88}
++@keyframes bridge-bob {to {transform:translateY(-12%)}}
++#bridge .message {
++	top:5%;padding:0 5%;
++	font-size:clamp(14px,min(3.5vw,4.35vh),44px);
++	line-height:1.25;letter-spacing:-.015em;
++}
++#bridge .message p {margin:0}
++#bridge .message p, #bridge .message strong { animation:soft-light .8s both; }
++#bridge .message p:nth-child(2) { animation-delay:.8s }
++#bridge .message p:nth-child(3) { animation-delay:1.6s }
+ #bridge .message strong {
+-	display: block;
+-	font-size: clamp(16px, calc(2.2 * var(--unit)), 44px);
+-	font-weight: 400;
+-	font-style: italic;
+-	margin-top: .6em;
+-	color: #ffe4ac;
+-}
+-#bridge .gold {
+-	left: 50%;
+-	top: 48%;
+-	height: 21%;
+-	aspect-ratio: .64;
+-	background: linear-gradient(115deg,#fff6ab,#ec9d39 56%,#ffdc68);
+-	border: max(3px, .7vh) solid #fff2ad;
+-	border-radius: 100vw 100vw 3px 3px;
+-	box-shadow: 0 0 0 3px #a76233, inset 0 0 0 3px #bd741c, 0 0 46px 10px #ffda69;
+-	animation: bridge-appear .65s ease-out;
+-}
+-#bridge .gold span { font-size: 5vh; color: #ad442f; text-shadow: 0 2px #ffeb8b; }
+-#bridge .gold::after {
+-	content: "";
+-	position: absolute;
+-	right: 10%; bottom: 32%;
+-	width: 13%; aspect-ratio: 1;
+-	border-radius: 50%;
+-	background: #743f2f;
++	display:block;
++	margin-top:.55em;
++	color:#c02235;
++	font-weight:400;
++	animation-delay:2.5s;
++}
++#bridge .last-door {
++	top:82%;left:50%;
++	width:clamp(55px,10vmin,130px);
++	height:clamp(48px,15vh,180px);
++}
++@media (max-height:450px) {
++	#bridge .message {top:3%;font-size:4.3vh}
++	#bridge .hint {bottom:1.5%}
++	#bridge .progress i {width:6px;height:6px}
++}
++@media (orientation:portrait) {
++	#bridge .message {top:10%;font-size:clamp(15px,min(4.6vw,4.2vh),32px)}
+ }
+-@keyframes bridge-appear { from { opacity: 0; transform: translate(-50%, -35%); } }
+ #bridge .paper {
+ 	position: absolute;
+ 	inset: 0;
+ 	overflow-y: auto;
+ 	overscroll-behavior: contain;
+ 	display: flex;
+-	background: #190e30b5;
++	background: #1118;
+ 	padding: 4vh 5vw;
+ }
+ #bridge article {
+ 	box-sizing: border-box;
+ 	margin: auto;
+ 	width: min(100%, 580px);
+-	color: #50223b;
+-	background: #fff8e9;
++	color: #292929;
++	background: #fff;
+ 	padding: clamp(22px, 5vw, 50px);
+ 	border-radius: 6px;
+ 	box-shadow: 0 16px 60px #20102380;
+-	outline: 1px solid #d2aa71;
++	outline: 1px solid #e4cace;
+ 	outline-offset: -10px;
+ 	text-align: left;
+ 	font-size: clamp(16px, 2.3vh, 21px);
+ 	line-height: 1.5;
+ 	overflow-wrap: anywhere;
+ }
+-#bridge h2, #bridge .signature { font-style: italic; font-weight: 400; color: #a32547; margin: 0; }
++#bridge h2, #bridge .signature { font-weight: 400; color: #a32547; margin: 0; }
+ #bridge .signature { text-align: right; font-size: 1.2em; }
+ #bridge .finish {
+ 	display: block;
+@@ -150,22 +127,6 @@
+ 	padding: 12px 24px;
+ }
+ #bridge .finish:focus-visible { outline-color: #a32547; }
+-@media (orientation: portrait) {
+-	#bridge .city { letter-spacing: .06em; padding: .6em; }
+-	#bridge .hint { bottom: 2%; }
+-	#bridge .gold { height: min(19vh, 25vw); top: 53%; }
+-	#bridge .gold span { font-size: 6vw; }
+-}
+-@media (max-height: 450px) {
+-	#bridge header, #bridge .message { top: 2%; }
+-	#bridge .message p { font-size: 5vh; }
+-	#bridge .message strong { font-size: 4vh; margin-top: .2em; }
+-	#bridge .hint { bottom: 1.5%; }
+-}
+-@media (prefers-reduced-motion: reduce) {
+-	#bridge .piece svg, #bridge .gold { animation: none; }
+-}
+-
+ #finale_sound, #bridge .sound {
+ 	position: absolute;
+ 	top: max(10px, env(safe-area-inset-top));
+@@ -173,13 +134,13 @@
+ 	z-index: 3;
+ 	cursor: pointer;
+ 	padding: 9px 12px;
+-	color: #fff1cf;
++	color: #fff;
+ 	border: 1px solid #fff1cf80;
+-	background: #281d48e6;
++	background: #333;
+ 	border-radius: 24px;
+ 	font: 600 13px system-ui, sans-serif;
+ }
+-#bridge .sound:hover { background: #503159; }
++#bridge .sound:hover { background: #171717; }
+ #bridge .paper { padding-top: max(62px, 5vh); }
+ @media (max-width: 650px), (max-height: 450px) {
+ 	#bridge .sound { top: auto; bottom: 2%; right: 8px; font-size: 12px; padding: 8px; }
+@@ -189,7 +150,7 @@
+ 
+ #canvas_finale { touch-action: manipulation; }
+ 
+-/* Carry the glow from the seventh-heart door into the sunset. */
++/* Carry the glow from the seventh-heart door onto the page. */
+ #bridge.arriving {
+ 	animation: open-horizon 1.9s cubic-bezier(.45,0,.17,1) both;
+ }
+@@ -198,7 +159,7 @@
+ 	pointer-events: none;
+ 	position: absolute;
+ 	inset: 0;
+-	background: radial-gradient(circle at var(--door-x) var(--door-y), #fff8cf, #ffdb958c, transparent 70%);
++	background:radial-gradient(circle at var(--door-x) var(--door-y), #fff, #ffe9ed99, transparent 70%);
+ 	animation: sunset-light 1.8s ease-out both;
+ }
+ @keyframes open-horizon {
+@@ -217,7 +178,7 @@
+ #bridge.arriving header, #bridge.arriving .pieces, #bridge.arriving .city {
+ 	animation-delay: .85s;
+ }
+-#bridge .paper article { animation: letter-in 1.1s cubic-bezier(.22,.68,.2,1) both; }
++#bridge .paper article { animation: letter-in .9s cubic-bezier(.22,.68,.2,1) both; }
+ @keyframes letter-in {
+ 	from { opacity: 0; transform: translateY(18px) scale(.98); }
+ 	to { opacity: 1; transform: none; }
+@@ -225,21 +186,7 @@
+ @keyframes soft-light { from { opacity: 0; } to { opacity: 1; } }
+ 
+ #whole_container.at-ending { transition: none; }
+-#screen_three {
+-	background: radial-gradient(ellipse at 50% 123%, #ea9177, #8c4467 33%, #442958 66%, #1c183a 100%);
+-	color: #fff4d9;
+-	overflow: hidden;
+-}
+-#screen_three::before {
+-	content: "";
+-	position: absolute;
+-	inset: 0;
+-	background:
+-		radial-gradient(circle at 17px 16px,#ffebc7 1px,transparent 1.8px) 0 0 / 173px 151px,
+-		radial-gradient(circle at 66px 46px,#fff6dd 1px,transparent 1.4px) 0 0 / 283px 199px;
+-	opacity: .55;
+-	mask-image: linear-gradient(black,transparent 80%);
+-}
++#screen_three { background:#fff; color:#222; overflow:hidden; }
+ #end_sound {
+ 	position:absolute;
+ 	top: max(12px, env(safe-area-inset-top));
+@@ -248,8 +195,8 @@
+ 	border-radius: 24px;
+ 	border: 1px solid #fff1cf80;
+ 	padding: 9px 12px;
+-	background: #281d48e6;
+-	color:#fff1cf;
++	background: #333;
++	color:#fff;
+ 	font: 600 13px system-ui,sans-serif;
+ 	cursor:pointer;
+ }
+@@ -267,26 +214,26 @@
+ 	text-align:center;
+ }
+ #end_hearts {
+-	color:#ffcb9c;
+-	font: clamp(30px,8vh,82px)/1 Georgia,serif;
+-	text-shadow: 0 0 36px #ff9f7c;
++	color:#ce2038;
++	font: clamp(30px,8vh,82px)/1 Helvetica,Arial,sans-serif;
++	text-shadow: 0 0 28px #ff48624d;
+ }
+ #end_title {
+-	color:#fff5dd;
+-	font: 400 clamp(22px,min(7.4vw,9vh),78px)/1.12 Georgia,serif;
++	color:#222;
++	font: 400 clamp(22px,min(7.4vw,9vh),78px)/1.12 Helvetica,Arial,sans-serif;
+ 	letter-spacing:-.025em;
+ }
+ #replay_button {
+ 	margin-top:1vh;
+-	background:#ffdfaa;
+-	color:#502340;
++	background:#c92437;
++	color:white;
+ 	border:0;
+ 	border-radius:40px;
+ 	padding:12px 28px;
+ 	font:600 16px system-ui,sans-serif;
+ 	cursor:pointer;
+ }
+-#replay_button:hover { background:#ffedce; }
++#replay_button:hover { background:#ae1428; }
+ .at-ending #end_hearts { animation: heartbeat 2.8s ease-in-out infinite; }
+ .at-ending #end_title { animation: letter-in 1.8s 1.15s both; }
+ .at-ending #replay_button { animation: soft-light 1.1s 2.45s both; }
+@@ -301,4 +248,5 @@
+ 		animation: none;
+ 	}
+ 	#bridge.arriving::after { display:none; }
++	#bridge .piece::before, #bridge .message p, #bridge .message strong { animation:none; }
+ }
+diff --git a/index.html b/index.html
+index 0459d6eea9d871e379eca68ccda8e3b6acf756ca..263de2ecc20dbd7c843c8551050d21ea3a578537 100644
+--- a/index.html
++++ b/index.html
+@@ -79,16 +79,16 @@
+ 			<div class="progress" aria-hidden="true"></div>
+ 		</header>
+ 		<div class="message" role="status" hidden>
+-			<p>Thousands of miles between us, yet somehow you still feel like home.</p>
++			<p>No matter the distance.</p>
++			<p>No matter the time.</p>
++			<p>I will always find my way back to you.</p>
+ 			<strong>Mahal na mahal kita, Mary Ann. ❤️</strong>
+ 		</div>
+ 		<div class="pieces"></div>
+ 		<div class="city west">Pittsburgh</div>
+ 		<div class="city east">Manila</div>
+ 		<div class="hint" role="status"></div>
+-		<button type="button" class="gold" hidden aria-label="Open the golden door to read your letter">
+-			<span>♥</span>
+-		</button>
++		<button type="button" class="last-door" hidden aria-label="Walk through the door together and read your letter"></button>
+ 		<div class="paper" hidden>
+ 			<article aria-label="A letter for Mary Ann">
+ 				<h2></h2>
+diff --git a/js/bridge-audio.js b/js/bridge-audio.js
+index cd49bfd6115c027bb76d107a048d1751f0425bd4..778e1cd1ffae451c14624346356cb9bd69ef3e6f 100644
+--- a/js/bridge-audio.js
++++ b/js/bridge-audio.js
+@@ -105,6 +105,12 @@
+ 				track = "music";
+ 				changeMusic();
+ 			},
++			reunion() {
++				if (music) adjust(music.gain, .61, 1.1);
++			},
++			settle() {
++				if (music) adjust(music.gain, .36, 1.3);
++			},
+ 			letter() {
+ 				reading = true;
+ 				if (music) adjust(music.gain, .20, .5);
+diff --git a/js/bridge.js b/js/bridge.js
+index b3232332bebbdd70957920b0bb62aa44525007b7..42f21d287aab855085e13be0505349b62bb56f58 100644
+--- a/js/bridge.js
++++ b/js/bridge.js
+@@ -17,7 +17,7 @@
+ 		const get = selector => scene.querySelector(selector);
+ 		const canvas = get("canvas"), ctx = canvas.getContext("2d");
+ 		const cities = [get(".west"), get(".east")];
+-		const gold = get(".gold"), paper = get(".paper"), hint = get(".hint");
++		const door = get(".last-door"), paper = get(".paper"), hint = get(".hint");
+ 		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ 		const events = new AbortController();
+ 		const listen = (node, event, fn) => node.addEventListener(event, fn, {signal: events.signal});
+@@ -28,7 +28,11 @@
+ 			x: mirror(side, 175), y: deck, count: 0, built: 0, stride: 0, facing: side ? -1 : 1
+ 		}));
+ 		let active = 0, target = null, phase = reduced ? "collect" : "intro", phaseTime = 0, time = 0;
+-		let lastTime, raf, sx, sy, unit, background, nextBurst = 0;
++		let lastTime, sx, sy, unit, skylineScale, background, replayFrame;
++		const journey = [];
++		let physicsTime = 0;
++		const world = {width:W, height:H, circles:[]};
++		for (const p of players) p.actor = new Peep(p, world);
+ 		const sparks = [], pieces = [];
+ 
+ 		// Keep the original game's layout viewport unchanged outside this chapter.
+@@ -44,7 +48,9 @@
+ 		scene.style.setProperty("--door-y", (100*origin.y) + "%");
+ 		scene.classList.add("arriving");
+ 		get("header").hidden = false;
+-		get(".message").hidden = gold.hidden = paper.hidden = true;
++		cities.forEach(city => city.hidden = false);
++		hint.hidden = false;
++		get(".message").hidden = door.hidden = paper.hidden = true;
+ 		get(".pieces").replaceChildren();
+ 		get(".progress").replaceChildren();
+ 		for (const side of [0, 1]) {
+@@ -55,13 +61,8 @@
+ 				btn.className = "piece";
+ 				btn.style.left = 100 * piece.x / W + "%";
+ 				btn.style.top = 100 * piece.y / H + "%";
+-				btn.setAttribute("aria-label", "Collect heart piece " + (pieces.length + 1) + " in " + cities[side].textContent);
+-				btn.innerHTML = '<svg viewBox="0 0 60 60" aria-hidden="true">' +
+-					'<g transform="' + (side ? 'translate(60 0) scale(-1 1)' : '') + '">' +
+-					'<path d="M40 16 C26 -4 1 16 16 34 L40 53 L34 37 L42 29 L34 23 Z" fill="#ff456b" stroke="#fff2be" stroke-width="3" stroke-linejoin="round"/>' +
+-					'<path d="M18 21 Q20 14 27 15" stroke="white" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+-					'<path fill="#fff4b9" d="M46 4 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2Z"/></g></svg>';
+-				btn.firstChild.style.animationDelay = -pieces.length * .43 + "s";
++				btn.setAttribute("aria-label", "Collect heart " + (pieces.length + 1) + " in " + cities[side].textContent);
++				btn.style.animationDelay = -pieces.length * .43 + "s";
+ 				listen(btn, "click", () => {
+ 					if (phase !== "collect" || btn.hidden) return;
+ 					sound.start();
+@@ -75,11 +76,12 @@
+ 		}
+ 
+ 		function select(side) {
++			if (side !== active) players[active].actor.vel = {x:0, y:0};
+ 			active = side;
+ 			cities.forEach((city, i) => city.classList.toggle("active", i === side));
+ 			const name = side ? "Mary Ann" : "Mohammed";
+ 			const count = players[0].count + players[1].count;
+-			hint.textContent = name + "  ·  " + count + "/6  ·  Tap a heart piece or move with arrow keys";
++			hint.textContent = name + "  ·  " + count + "/6  ·  Tap a heart or use the arrow keys";
+ 		}
+ 		select(0);
+ 
+@@ -109,8 +111,10 @@
+ 				select(1-active);
+ 			} else {
+ 				cities.forEach(city => city.classList.remove("active"));
+-				hint.textContent = "The bridge is complete. Meet in the middle ♥";
+-				phase = "walk";
++				release();
++				target = null;
++				hint.textContent = "The bridge is complete ♥";
++				phase = "built";
+ 				phaseTime = 0;
+ 			}
+ 		}
+@@ -127,61 +131,116 @@
+ 			return fraction === 1;
+ 		}
+ 
++		// Record motion only. Long pauses don't extend the replay. Thin the history
++		// evenly on unusually long runs, keeping its start and the latest position.
++		function remember() {
++			const prev = journey[journey.length-1];
++			if (prev && players.every((p,i) => p.x===prev[i].x && p.y===prev[i].y && p.count===prev[i].count)) return;
++			if (journey.length >= 1800) {
++				for (let i=0; i<900; i++) journey[i] = journey[2*i];
++				journey.length = 900;
++			}
++			journey.push(players.map(({x,y,stride,facing,count}) => ({x,y,stride,facing,count})));
++		}
++		remember();
++
++		function movePlayer() {
++			const p = players[active], a = p.actor;
++			let dx = 0, dy = 0;
++			if (target) {
++				dx = target.x-p.x;
++				dy = target.y-p.y;
++				const step = Math.min(1, 9 / (Math.hypot(dx,dy) || 1));
++				a.vel.x = dx*step;
++				a.vel.y = dy*step;
++			} else {
++				for (const code of held) {
++					dx += directions[code][0];
++					dy += directions[code][1];
++				}
++			}
++			// Use the same acceleration and friction as the first two chapters.
++			a.x = p.x;
++			a.y = p.y;
++			a.update(target ? {} : {left:dx<0, right:dx>0, up:dy<0, down:dy>0});
++			const x = mirror(active, clamp(mirror(active,a.x), 25, shore-22));
++			const y = clamp(a.y,392,575);
++			if (!dx && Math.abs(a.vel.x)<.1) a.vel.x = 0;
++			if (!dy && Math.abs(a.vel.y)<.1) a.vel.y = 0;
++			const dist = Math.hypot(x-p.x,y-p.y);
++			if (Math.abs(x-p.x)>.1) p.facing = Math.sign(x-p.x);
++			p.stride += dist*.065;
++			p.x=x; p.y=y;
++			const piece = pieces.find(item => item.side===active && !item.button.hidden &&
++				Math.hypot(item.x-p.x,item.y-p.y)<28);
++			if (piece) {
++				a.vel.x = a.vel.y = 0;
++				collect(p,piece);
++			}
++			remember();
++		}
++
++		function advance(next) {
++			phase = next;
++			phaseTime = 0;
++		}
+ 		function update(dt) {
+ 			time += dt;
+ 			phaseTime += dt;
+-			if (phase === "intro" && phaseTime >= 1.35) phase = "collect";
+-			const speed = 265 * unit * dt;
++			if (phase==="intro" && phaseTime>=1.25) advance("collect");
+ 			for (const p of players) {
+ 				const previous = Math.floor(p.built);
+ 				p.built = Math.min(p.count, p.built + dt * 3.5);
+-				if (Math.floor(p.built) > previous) sound.play("wood", .11, .8);
++				if (Math.floor(p.built)>previous) sound.play("wood", .11, .8);
+ 			}
+-			if (phase === "collect") {
+-				const p = players[active];
+-				if (target) {
+-					walk(p, target.x - p.x, target.y - p.y, speed);
+-				} else {
+-					let dx = 0, dy = 0;
+-					for (const code of held) {
+-						dx += directions[code][0];
+-						dy += directions[code][1];
+-					}
+-					walk(p, dx * W / sx, dy * W / sy, speed);
+-					p.x = mirror(active, clamp(mirror(active, p.x), 25, shore-22));
+-					p.y = clamp(p.y, 392, 575);
++			if (phase==="collect") {
++				physicsTime += dt;
++				while (physicsTime>=1/30 && phase==="collect") {
++					physicsTime -= 1/30;
++					movePlayer();
++				}
++			} else if (phase==="built" && phaseTime>.45) {
++				get("header").hidden = true;
++				replayFrame = journey.length - 1;
++				advance(reduced ? "walk" : "rewind");
++				hint.textContent = reduced ? "Meet in the middle ♥" : "rewinding…";
++			} else if (phase==="rewind" || phase==="replay") {
++				const reverse = phase==="rewind";
++				const f = clamp(phaseTime/(reverse ? 1.1 : 1.8),0,1);
++				replayFrame = Math.round((journey.length-1)*(reverse ? 1-f : f));
++				if (f===1) {
++					advance(reverse ? "replay" : "walk");
++					hint.textContent = reverse ? "playing back…" : "Meet in the middle ♥";
+ 				}
+-				const piece = pieces.find(item => item.side === active && !item.button.hidden &&
+-					Math.hypot((item.x - p.x)*sx, (item.y - p.y)*sy) < 31*unit);
+-				if (piece) collect(p, piece);
+-			} else if (phase === "walk" && phaseTime > .35) {
++			} else if (phase==="walk") {
+ 				let arrived = 0;
+ 				players.forEach((p, side) => {
+-					const atShore = mirror(side, p.x) >= shore - .001;
+-					const goal = atShore ? W/2 - 20 * unit/sx : shore;
+-					if (walk(p, mirror(side, goal) - p.x, deck - p.y, speed * .68) && atShore) arrived++;
++					const atShore = mirror(side, p.x)>=shore-.001;
++					const goal = atShore ? W/2 - 21*unit/sx : shore;
++					const speed = reduced ? Infinity : 238*unit*dt;
++					if (walk(p,mirror(side,goal)-p.x,deck-p.y,speed) && atShore) arrived++;
+ 				});
+-				if (arrived === 2) {
+-					phase = "together";
+-					phaseTime = 0;
+-					get("header").hidden = true;
+-					get(".message").hidden = false;
++				if (arrived===2) {
++					advance("together");
++					sound.reunion();
+ 					hint.hidden = true;
++					cities.forEach(city => city.hidden = true);
+ 				}
+-			} else if (phase === "together") {
+-				if (phaseTime >= nextBurst && nextBurst < 4) {
+-					burst([210, 980, 370, 840][nextBurst], 165 + Math.random()*48, 64, 178);
+-					sound.play("firework", .11, .81 + .08 * nextBurst);
+-					nextBurst++;
+-				}
+-				if (phaseTime > (reduced ? .4 : 3)) {
+-					phase = "door";
+-					sound.play("heart", .17, 1.28);
+-					gold.hidden = false;
+-					gold.focus({preventScroll:true});
+-					hint.hidden = false;
+-					hint.textContent = "Open the golden door for a letter ♥";
+-				}
++			} else if (phase==="together" && phaseTime>(reduced ? .1 : 1.25)) {
++				advance("infinity");
++			} else if (phase==="infinity" && phaseTime>(reduced ? .1 : 2.9)) {
++				advance("message");
++				sound.play("heart", .14, 1.18);
++				get(".message").hidden = false;
++			} else if (phase==="message" && phaseTime>(reduced ? .3 : 3.9)) {
++				advance("door");
++				sound.settle();
++				door.hidden = false;
++				door.focus({preventScroll:true});
++				hint.hidden = false;
++				hint.textContent = "Open the door together ♥";
++			} else if (phase==="enter" && phaseTime>(reduced ? .15 : 1.7)) {
++				readLetter();
+ 			}
+ 			for (let i = sparks.length - 1; i >= 0; i--) {
+ 				const s = sparks[i];
+@@ -199,16 +258,22 @@
+ 				const a = i * Math.PI * 2 / n;
+ 				const r = speed * (.55 + Math.random() * .45);
+ 				sparks.push({x, y, vx: Math.cos(a)*r, vy: Math.sin(a)*r - 35,
+-					life: .55 + Math.random() * .62, color: ["#ff779e", "#ffdf81", "#fffbed"][i%3]});
++					life: .55 + Math.random() * .62, color: ["#e73d53", "#b61d32", "#f78596"][i%3]});
+ 			}
+ 		}
+ 
+-		listen(gold, "click", () => {
++		listen(door, "click", () => {
+ 			if (phase !== "door") return;
+-			phase = "letter";
+ 			sound.start();
++			sound.play("heart", .15);
++			door.hidden = true;
++			hint.hidden = true;
++			phase = "enter";
++			phaseTime = 0;
++		});
++		function readLetter() {
++			phase = "letter";
+ 			sound.letter();
+-			cancelAnimationFrame(raf);
+ 			const letter = window.bridgeLetter;
+ 			get("h2").textContent = letter.greeting;
+ 			get(".lines").replaceChildren(...letter.paragraphs.map(line => {
+@@ -217,18 +282,20 @@
+ 				return p;
+ 			}));
+ 			get(".signature").textContent = letter.signature;
+-			gold.hidden = true;
++			door.hidden = true;
+ 			paper.hidden = false;
+ 			paper.scrollTop = 0;
+ 			get("article").tabIndex = -1;
+ 			get("article").focus({preventScroll:true});
+-		});
++		}
+ 		listen(get(".finish"), "click", () => {
+ 			if (phase !== "letter") return;
+ 			phase = "ending";
+ 			events.abort();
+ 			sound.ending(document.getElementById("end_sound"));
+ 			scene.inert = true;
++			// Leave the two travelers together behind the fading letter.
++			draw();
+ 			hint.hidden = true;
+ 			const showEnd = onFinish();
+ 			const finish = () => {
+@@ -259,238 +326,254 @@
+ 			canvas.height = Math.round(canvas.clientHeight * dpr);
+ 			sx = canvas.width / W;
+ 			sy = canvas.height / H;
+-			unit = Math.min(sy, sx * 1.5, Math.sqrt(sx * sy));
++			unit = Math.min(sy * 1.26, sx * 2, Math.sqrt(sx * sy) * 1.14);
++			// Avoid stretching the skyline into towers on a tall phone.
++			skylineScale = clamp(Math.pow(sx/sy,.7), .4, 1);
++			scene.style.setProperty("--city-top", (50 - 30*skylineScale) + "%");
+ 			background = document.createElement("canvas");
+ 			background.width = canvas.width;
+ 			background.height = canvas.height;
+ 			const bg = background.getContext("2d");
+ 			bg.scale(sx, sy);
+-			paintCoast(bg, unit/sx, unit/sy);
++			paintCoast(bg,skylineScale);
+ 			draw();
+ 		}
+ 		function draw() {
+-			ctx.drawImage(background, 0, 0);
+-			ctx.save();
+-			ctx.scale(sx, sy);
+ 			const clock = reduced ? 0 : time;
+-			for (let i = 0; i < 45; i++) {
+-				const x = 600 + Math.sin(i*37.6) * (18+i*4) + Math.sin(clock*1.6+i)*12;
+-				ctx.fillStyle = "rgba(255,219,154," + (.28+.15*Math.sin(i+clock*2)) + ")";
+-				ctx.fillRect(x-16, 360+i*6.9, 12+(i*17)%40, 2);
+-			}
+-			players.forEach((p, side) => {
++			const replaying = phase==="rewind" || phase==="replay";
++			const reunion = ["together","infinity","message","door","enter","letter","ending"].includes(phase);
++			const fade = !reunion ? 0 : phase==="together" && !reduced ? smooth(phaseTime/1.25) : 1;
++			ctx.fillStyle="#fff";
++			ctx.fillRect(0,0,canvas.width,canvas.height);
++			if (fade<1) {
+ 				ctx.save();
+-				if (side) { ctx.translate(W,0); ctx.scale(-1,1); }
+-				for (let i=0; i<p.built; i++) {
+-					const f = reduced ? 1 : Math.min(1, p.built-i);
++				ctx.globalAlpha=1-fade;
++				ctx.drawImage(background,0,0);
++				ctx.scale(sx,sy);
++				for (let i=0;i<4;i++) {
++					ctx.save();
++					ctx.translate(385 + (i%2)*125 + 9*Math.sin(clock+i),535+i*22);
++					stroke(ctx,"M0 0 q9 9 18 0 q9 9 18 0 q9 9 18 0 m80 0 q9 9 18 0 q9 9 18 0","#a4a4a4",2);
++					ctx.restore();
++				}
++				players.forEach((p,side)=>{
+ 					ctx.save();
+-					ctx.translate(shore+i*span, deck + 54*(1-f));
+-					ctx.globalAlpha = f;
+-					paintSpan(ctx, i);
++					if(side) {ctx.translate(W,0);ctx.scale(-1,1);}
++					const built = replaying ? journey[replayFrame][side].count : p.built;
++					for (let i=0;i<built;i++) {
++						ctx.save();
++						ctx.translate(shore+i*span,deck);
++						ctx.scale(1,skylineScale);
++						paintSpan(ctx, reduced ? 1 : Math.min(1,built-i));
++						ctx.restore();
++					}
+ 					ctx.restore();
++				});
++				if (replaying) {
++					ctx.strokeStyle="#d32a3c";
++					ctx.lineWidth=4;
++					ctx.lineJoin=ctx.lineCap="round";
++					for (const side of [0,1]) {
++						ctx.beginPath();
++						for (let k=0;k<=replayFrame;k++) {
++							const v=journey[k][side];
++							ctx.lineTo(v.x,v.y);
++						}
++						ctx.stroke();
++					}
+ 				}
+ 				ctx.restore();
+-			});
+-			ctx.restore();
+-			players.forEach((p, side) => {
++			}
++			const center = canvas.width/2, feet = deck*sy;
++			const entering = phase==="enter" && !reduced;
++			const travel = phase==="letter" ? 1 : entering ? smooth((phaseTime-.35)/1.1) : 0;
++			const doorY = .894*canvas.height;
++			if (phase==="door" || phase==="enter") {
++				const amount = entering ? 1 : reduced ? 1 : smooth(phaseTime/.6);
++				drawDoor(ctx,center,doorY,Math.min(unit,canvas.height*.00165)*amount,
++					entering ? Math.min(10,Math.floor(phaseTime*19)) : 0);
++			}
++			if (reunion && phase!=="together") {
++				const progress = phase==="infinity" && !reduced ? smooth(phaseTime/2.85) : 1;
++				drawInfinity(ctx,center,feet,unit,progress,clock);
++			}
++			if (reunion) {
++				const reach=phase==="together" ? (reduced ? 1 : smooth(phaseTime/.65)) : 1;
++				const gap=21*unit*(1-travel*.6), y=feet+(doorY-feet)*travel;
+ 				ctx.save();
+-				ctx.translate(p.x*sx, p.y*sy);
+-				ctx.scale(unit, unit);
+-				if (phase === "collect" && active === side) {
+-					oval(ctx, 0, 0, 35 + Math.sin(clock*4)*3, 10, "#ffde8b");
+-					oval(ctx, 0, 0, 29 + Math.sin(clock*4)*3, 7, "#9e5066");
++				ctx.globalAlpha=1-smooth((travel-.45)/.55);
++				ctx.strokeStyle="#191919"; ctx.lineWidth=2.3*unit; ctx.lineCap="round";
++				ctx.beginPath();
++				for(const sign of [-1,1]) {
++					ctx.moveTo(center+sign*gap,y-21*unit);
++					ctx.lineTo(center+sign*gap*(1-reach),y-13*unit);
+ 				}
+-				paintPlayer(ctx, side, p.facing, reduced ? 0 : Math.sin(p.stride));
++				ctx.stroke();
++				ctx.restore();
++				if (phase==="together") {
++					drawVectorHeart(ctx,center,feet-78*unit,14*unit,"#ce2437",reach);
++				}
++			}
++			players.forEach((p,side)=>{
++				const sample = replaying ? journey[replayFrame][side] : p;
++				const x = reunion ? center+(side?1:-1)*21*unit*(1-travel*.6) : sample.x*sx;
++				const y = reunion ? feet+(doorY-feet)*travel : sample.y*sy;
++				ctx.save();
++				ctx.translate(x,y);
++				ctx.scale(unit,unit);
++				ctx.globalAlpha=1-smooth((travel-.45)/.55);
++				if (phase==="collect" && active===side) {
++					oval(ctx,0,1,22+Math.sin(clock*4)*2,5,"#f9cbd0");
++				}
++				const a=p.actor;
++				// Draw with Peep's own sprite and bounce, in local coordinates.
++				a.x=a.y=0;
++				a.direction = reunion ? (side ? -1 : 1) : sample.facing;
++				const walking = phase==="walk" || replaying || entering ||
++					(phase==="collect" && active===side && (target || held.size));
++				a.frame = reduced || !walking ? 0 : 1+Math.floor((entering ? travel*15 : sample.stride*2.8)%9);
++				if (phase!=="collect" || reduced || active!==side) {a.sway=0;a.bounce=1;}
++				a.drawShadow(ctx);
++				a.draw(ctx,c=>accessory(c,side,reunion));
+ 				ctx.restore();
+ 			});
+-			for (const s of sparks) {
+-				ctx.globalAlpha = Math.min(1, s.life*2);
+-				ctx.strokeStyle = s.color;
+-				ctx.lineWidth = 3*unit;
+-				ctx.beginPath();
+-				ctx.moveTo(s.x*sx, s.y*sy);
+-				ctx.lineTo(s.x*sx - s.vx*.08*unit, s.y*sy - s.vy*.08*unit);
+-				ctx.stroke();
++			for(const s of sparks) {
++				ctx.globalAlpha=Math.min(1,s.life*2);
++				drawVectorHeart(ctx,s.x*sx,s.y*sy,4*unit,s.color);
+ 			}
+-			ctx.globalAlpha = 1;
++			ctx.globalAlpha=1;
+ 		}
+ 		function frame(now) {
+ 			const dt = lastTime ? Math.min(.05, (now-lastTime)/1000) : 0;
+ 			lastTime = now;
+ 			update(dt);
+ 			draw();
+-			raf = requestAnimationFrame(frame);
++			if (phase !== "letter") requestAnimationFrame(frame);
+ 		}
+ 		listen(window, "resize", resize);
+ 		resize();
+-		raf = requestAnimationFrame(frame);
++		requestAnimationFrame(frame);
+ 	};
+ 
++	function smooth(value) {
++		const t = clamp(value,0,1);
++		return t*t*(3-2*t);
++	}
+ 	function oval(c,x,y,w,h,color) {
+-		c.fillStyle = color;
++		c.fillStyle=color;
+ 		c.beginPath();
+ 		c.ellipse(x,y,w,h,0,0,Math.PI*2);
+ 		c.fill();
+ 	}
+-	function shape(c, path, color, width) {
+-		const p = new Path2D(path);
+-		if (width) {
+-			c.strokeStyle = color;
+-			c.lineWidth = width;
+-			c.stroke(p);
+-		} else {
+-			c.fillStyle = color;
+-			c.fill(p);
+-		}
+-	}
+-	function gradient(c, top, bottom, colors) {
+-		const g = c.createLinearGradient(0,top,0,bottom);
+-		colors.forEach((color,i) => g.addColorStop(i/(colors.length-1),color));
+-		return g;
++	function stroke(c,data,color="#282828",width=3) {
++		c.lineCap=c.lineJoin="round";
++		c.lineWidth=width;
++		c.strokeStyle=color;
++		c.stroke(new Path2D(data));
+ 	}
+-
+-	// Paint the distant scenery only when the viewport changes.
+-	function paintCoast(c, ux, uy) {
+-		c.fillStyle = gradient(c,0,357,["#211b45","#573569","#bc597f","#fd8d79","#ffcf91"]);
+-		c.fillRect(0,0,W,360);
+-		for (let i=1; i<128; i++) {
+-			const x = i*439%W, y = i*i*109%265;
+-			const r = i%8 === 1 ? 2 : 1;
+-			oval(c,x,y,ux*r,uy*r,"#fff4ce9c");
+-			if (r === 2) {
+-				c.fillRect(x-.6, y-5,1.2,10);
+-				c.fillRect(x-5, y-.6,10,1.2);
+-			}
++	function accessory(c,side,blush) {
++		if (blush) {
++			oval(c,11,-64,6,3,"#f8a7ac");
++			oval(c,-10,-64,6,3,"#f8a7ac");
+ 		}
+ 		c.save();
+-		c.translate(600,293);
+-		c.scale(ux,uy);
+-		const halo = c.createRadialGradient(0,0,54,0,0,178);
+-		halo.addColorStop(0,"#ffdc87a6");
+-		halo.addColorStop(1,"#ffc77b00");
+-		oval(c,0,0,178,178,halo);
+-		oval(c,0,0,61,61,"#fff3bb");
++		c.translate(side ? -14 : 0,side ? -92 : -42);
++		c.rotate(side ? -.36 : .06);
++		const bow=new Path2D("M0 0 Q-16 -14 -12 0 Q-16 13 0 1 Q16 13 12 -1 Q16 -13 0 0Z");
++		c.fillStyle=side?"#dd233a":"#427aa1";
++		c.fill(bow);
++		c.lineWidth=1.4;
++		c.strokeStyle="#222";
++		c.stroke(bow);
++		oval(c,0,0,2.9,3,side?"#a5112b":"#245272");
+ 		c.restore();
+-		for (let i=0; i<16; i++) {
+-			oval(c,(i*197)%1200,248+i*7,38+i%4*22,1+i%3,"#fff0c556");
+-		}
+-		shape(c,"M0 248 Q90 219 198 272 T373 307 L455 343 L583 358 H0Z M678 357 Q745 353 823 293 T970 268 Q1057 174 1200 241 V360Z","#b25774");
+-		shape(c,"M0 270 Q157 241 266 303 T487 360 H0Z M763 357 Q864 331 930 304 T1035 293 Q1143 225 1200 278 V360Z","#763d68");
+-		c.fillStyle = gradient(c,355,H,["#f9a37c","#b25778","#613a72","#241c48","#181433"]);
+-		c.fillRect(0,355,W,H-355);
+-		for (let i=0;i<225;i++) {
+-			c.fillStyle = i%3 ? "#ffc69742" : "#401c503d";
+-			c.fillRect(i*181%1200,356+i*i*71%300,10+i*37%61,1+i%3);
+-		}
+-		// Keep the skyline and palms in proportion on narrow screens.
+-		c.save();
+-		const skylineScale = Math.max(.46, Math.min(1, uy));
+-		c.translate(0, 360*(1-skylineScale));
+-		c.scale(1, skylineScale);
+-		// Downtown and a yellow suspension bridge.
+-		for (const [x,w,h] of [[0,38,103],[40,29,136],[73,39,90],[114,47,169],[167,28,120],[197,25,82],[226,32,111],[261,36,74],[301,34,45]]) {
+-			c.fillStyle = "#3e2855";
+-			c.fillRect(x,360-h,w,h);
+-			c.fillRect(x+w*.25,351-h,w*.5,12);
+-			c.fillRect(x+w*.5,328-h,2,32);
+-			c.fillStyle = "#61345e";
+-			c.fillRect(x,360-h,w*.28,h);
+-			c.fillStyle = "#ffcb84";
+-			for (let a=6;a<w-2;a+=8)
+-				for (let b=10;b<h;b+=12)
+-					if ((a*b+x)%11<4) c.fillRect(x+a,360-h+b,3,5);
+-		}
+-		shape(c,"M0 330 L368 344 M50 364 V266 M253 364 V280","#633755",12);
+-		shape(c,"M0 329 L368 343 M50 363 V265 M253 363 V279 M0 309 Q27 304 50 265 Q154 380 253 279 Q299 342 368 343","#faba62",6);
+-		for (let i=1;i<15;i++) {
+-			const u = i/15, y = 265 + 230*u - 216*u*u;
+-			c.fillStyle = "#faba62";
+-			c.fillRect(50+203*u, y, 2, 66+8*u-(y-265));
+-		}
+-
+-		// Manila Bay at sunset, with waterfront towers behind the palms.
+-		for (const [x,w,h] of [[873,24,48],[900,29,81],[933,28,115],[964,32,97],[998,34,142],[1035,30,165],[1068,31,119],[1103,30,92],[1137,42,121],[1182,20,95]]) {
+-			c.fillStyle = "#55325e";
+-			c.fillRect(x,354-h,w,h);
+-			c.fillStyle = "#89506c";
+-			c.fillRect(x,354-h,w*.3,h);
+-			for (let y=362-h;y<326;y+=10) {
+-				c.fillStyle = (y+x)%7 < 3 ? "#ffbc84" : "#bd6982";
+-				c.fillRect(x+4,y,w-8,2);
+-			}
+-		}
+-		shape(c,"M830 353 L866 353 L860 358 H837Z M847 348 L847 309 Q829 336 831 348Z","#844361");
+-		shape(c,"M850 349 L850 316 L864 349Z","#fff2bb");
+-		shape(c,"M866 375 Q959 308 1038 322 Q1119 288 1200 307 V390Z","#412453");
+-		for (const [x,y,k] of [[1165,201,1.0],[965,259,.56],[1105,250,.74]]) {
++	}
++	function paintCoast(c,scale) {
++		// A few pen strokes for each place. Leave the center clear for the crossing.
++		c.lineJoin=c.lineCap="round";
++		c.fillStyle="#fafafa";
++		for (let side=0;side<2;side++) {
+ 			c.save();
+-			c.translate(x,y);
+-			c.scale(k,k);
+-			shape(c,"M-3 0 Q-18 87 -63 178 H-39 Q-6 104 4 0Z","#2b2047");
+-			for (const a of [-1.05,-.53,.07,.75,1.3,2.33,2.9,3.7]) {
+-				c.save();
+-				c.rotate(a);
+-				shape(c,"M0 0 Q52 -52 101 4 Q75 -10 61 -6 L47 -15 L50 -6 Q15 -9 0 0","#2b2047");
+-				c.restore();
+-			}
++			if (side) { c.translate(W,0); c.scale(-1,1); }
++			c.fill(new Path2D("M0 368 Q165 360 305 367 Q347 369 340 485 L339 565 Q336 605 298 607 L0 609Z"));
++			stroke(c,"M-8 368 Q165 360 305 367 Q347 369 340 485 L339 565 Q336 605 298 607 L-8 609","#383838",3.2);
++			stroke(c,"M1 340 Q153 344 311 340 M42 347 l113 1 m29 0 l46 -1","#929292",2);
+ 			c.restore();
+ 		}
+-		c.restore();
+-		for (let side=0;side<2;side++) {
++		c.translate(0,340*(1-scale));
++		c.scale(1,scale);
++		// Pittsburgh skyline and suspension bridge.
++		stroke(c,"M0 318 H24 V245 H51 V314 H59 V229 H83 V280 H98 V189 H131 V272 H148 V235 H168 V304 H181 V259 H213 V313 H241 V289 H264 V330 M114 189 L113 168 M106 201 L106 261 M121 212 V257 M66 239 V273 M191 266 V299","#a9a9a9",2.8);
++		stroke(c,"M-4 316 Q33 305 59 259 Q134 363 224 262 Q259 313 303 327 M0 329 Q160 326 304 330 M56 340 L58 255 L64 254 L64 340 M221 340 V259 H228 L229 341","#3a3a3a",3.4);
++		for (let i=1;i<11;i++) {
++			const t=i/11;
++			const x=60+163*t, y=260+205*t*(1-t);
++			stroke(c,"M"+x+" "+y+" V328","#626262",1.8);
++		}
++		// Manila Bay, a sail, waterfront buildings and two palms.
++		stroke(c,"M932 339 V300 H958 V246 H979 V294 H990 V214 H1022 V264 H1039 V202 H1065 V303 H1079 V256 H1113 V283 H1139 V234 H1171 V315 H1200 M1046 210 V272 M1055 210 V272 M997 228 H1015 M997 237 H1015 M997 246 H1015 M967 260 V294 M1085 267 V306","#aaa",2.7);
++		stroke(c,"M859 332 h55 l-9 9 h-36Z M887 326 V278 Q874 300 865 326Z M894 326 V293 L909 326Z","#4a4a4a",2.8);
++		for (const [x,y,k] of [[1141,210,1],[1081,270,.56]]) {
+ 			c.save();
+-			if (side) { c.translate(W,0); c.scale(-1,1); }
+-			shape(c,"M0 385 H306 Q334 393 340 440 V551 Q338 618 258 627 H0Z","#251942");
+-			shape(c,"M0 400 H302 Q344 404 340 490 L337 562 Q319 608 224 609 H0Z","#934058");
+-			shape(c,"M0 367 Q238 348 304 377 Q355 412 339 529 Q330 595 218 594 H0Z",gradient(c,356,601,["#e98672","#af536b","#6f3861"]));
+-			for (let i=0; i<55; i++) {
+-				const x = i*127%308, y=381+i*73%199;
+-				oval(c,x,y,3+i%7,1+i%2,"#ffbc9555");
+-			}
+-			for (let i=0;i<50;i++) {
+-				const x=i*73%284, y=357+i*31%19;
+-				oval(c,x,y,12,5+i%11,"#4e2956");
+-				oval(c,x-5,y-5,6,4,i%3 ? "#a34868" : "#ffac77");
+-			}
++			c.translate(x,y); c.scale(k,k);
++			stroke(c,"M-6 130 Q12 57 0 0 Q23 51 1 130 M0 0 Q-44 -47 -65 6 Q-29 -14 0 0 Q-42 -10 -50 43 Q-18 5 0 0 Q43 -14 53 41 Q27 10 0 0 Q27 -44 74 -6 Q29 -17 0 0 Q-3 -44 -45 -53 Q-6 -52 0 0","#333",3);
+ 			c.restore();
+ 		}
+ 	}
+-
+-	function paintSpan(c,i) {
+-		c.fillStyle = "#4a2949";
+-		c.fillRect(0,-8,span+1,28);
+-		c.fillRect(2,9,10,37);
+-		for (let n=0;n<5;n++) {
+-			c.fillStyle = n%2 ? "#eda04f" : "#ffd183";
+-			c.fillRect(n*span/5,-11,span/5-1,23);
+-		}
+-		c.fillStyle = "#ffc875";
+-		c.fillRect(0,-44,5,36);
+-		shape(c,"M3 -41 Q46 -24 87 -41","#fed17a",2.4);
+-		oval(c,3,-44,5,5,"#fffbbe");
+-		if (i === picks.length-1) oval(c,span,-41,4,4,"#fffbbe");
++	function paintSpan(c,f) {
++		c.save();
++		c.beginPath();
++		c.rect(-2,-50,span*f+3,112);
++		c.clip();
++		stroke(c,"M0 -5 Q40 -8 88 -5 M0 5 Q46 7 88 5 M1 5 L2 44 M5 6 L5 43 M0 -5 L0 -36 Q36 -18 87 -36 M87 -36 V-5","#333",2.8);
++		for(let x=11;x<span;x+=15) stroke(c,"M"+x+" -5 l-1 10","#999",1.5);
++		c.restore();
+ 	}
+-
+-	function paintPlayer(c, side, facing, step) {
+-		const ink = "#251933", scarf = side ? "#ff517b" : "#51dbdb";
+-		oval(c,0,1,24,6,"#31133866");
+-		c.scale(facing,1);
+-		oval(c,-7,-4-5*step,7,5,ink);
+-		oval(c,8,-4+5*step,7,5,ink);
+-		c.translate(0,-Math.abs(step)*4);
+-		oval(c,0,-19,14,17,ink);
+-		shape(c,"M-8 -29 Q-22 -19 -34 -26 L-28 -21 L-34 -15 Q-14 -12 -5 -24Z",scarf);
+-		oval(c,0,-28,16,5,scarf);
+-		oval(c,0,-46,22,21,ink);
+-		oval(c,4,-45,16,14,"#fff1dc");
+-		oval(c,0,-46,2.4,3.8,ink);
+-		oval(c,13,-46,2.4,3.8,ink);
+-		oval(c,-5,-40,3.5,2,"#ffa199");
+-		shape(c,"M4 -41 Q7 -37 10 -41",ink,1.6);
+-		if (side) {
+-			for (let i=0;i<5;i++) oval(c,-14+Math.cos(i*1.26)*6,-60+Math.sin(i*1.26)*6,5,5,scarf);
+-			oval(c,-14,-60,4,4,"#ffdf71");
+-		} else {
+-			shape(c,"M-19 -54 Q-22 -68 -5 -73 L-8 -66 L9 -70 L4 -61Z",ink);
++	function drawDoor(c,x,y,scale,frame) {
++		if (scale<=0) return;
++		c.save();
++		c.translate(x,y);
++		c.scale(scale,scale);
++		oval(c,0,0,35,5,"#ddd");
++		const offset=frame*68;
++		c.drawImage(images.door,offset%images.door.width,Math.floor(offset/images.door.width)*96,68,96,-34,-91,68,96);
++		if (frame===0) drawVectorHeart(c,0,-40,13,"#cf2638");
++		c.restore();
++	}
++	// The actor trails end before this starts. Both loops use the same fixed curve,
++	// so a detour or collecting Manila's hearts first never changes the symbol.
++	function drawInfinity(c,x,feet,unit,progress,clock) {
++		const y=feet*.683;
++		const w=Math.min(x*.74,unit*209);
++		const h=Math.min(w*.38,feet*.157);
++		const pulse=1+.024*Math.sin(clock*3.1)*smooth((progress-.85)/.15);
++		const trace=clamp((progress-.17)/.83,0,1);
++		c.save();
++		c.lineCap=c.lineJoin="round";
++		c.shadowColor="#e321424d";
++		c.shadowBlur=unit*(7+2*Math.sin(clock*3));
++		c.strokeStyle="#ce2038";
++		c.lineWidth=Math.max(2.6*unit, h*.07);
++		for (const sign of [-1,1]) {
++			if (progress<.42) {
++				const startX=x+sign*unit*21, startY=feet-21*unit;
++				const from=smooth((progress-.16)/.26), to=smooth(progress/.17);
++				c.beginPath();
++				for(let i=0;i<=40;i++) {
++					const u=from+(to-from)*i/40;
++					c.lineTo(startX+(x-startX)*u+sign*unit*24*Math.sin(u*Math.PI),startY+(y-startY)*u);
++				}
++				c.stroke();
++			}
++			c.beginPath();
++			for(let i=0;i<=160;i++) {
++				const t=trace*i*Math.PI/160;
++				c.lineTo(x+sign*w*pulse*Math.sin(t),y-h*pulse*Math.sin(2*t));
++			}
++			c.stroke();
++			if(trace>0 && trace<1) oval(c,x+sign*w*Math.sin(trace*Math.PI),y-h*Math.sin(2*trace*Math.PI),4*unit,4*unit,"#d7273d");
+ 		}
++		if (trace>.91) drawVectorHeart(c,x,feet-73*unit,12*unit*pulse,"#d7273d",smooth((trace-.91)/.09));
++		c.restore();
+ 	}
+ })();
+diff --git a/js/game.js b/js/game.js
+index 98bf4304467be1d659f03f17b6b40214621391fc..54a03b83f8358280185b4bf0bfebcf482e414922 100644
+--- a/js/game.js
++++ b/js/game.js
+@@ -541,17 +541,17 @@ function Peep(config,level){
+ 	self.frame = 0;
+ 	self.direction = 1;
+ 
+-	self.update = function(){
++	self.update = function(input = Key){
+ 
+ 		// Keyboard
+ 
+ 		var dx = 0;
+ 		var dy = 0;
+ 
+-		if(Key.left) dx-=1;
+-		if(Key.right) dx+=1;
+-		if(Key.up) dy-=1;
+-		if(Key.down) dy+=1;
++		if(input.left) dx-=1;
++		if(input.right) dx+=1;
++		if(input.up) dy-=1;
++		if(input.down) dy+=1;
+ 
+ 		var dd = Math.sqrt(dx*dx+dy*dy);
+ 		if(dd>0){
+@@ -559,10 +559,10 @@ function Peep(config,level){
+ 			self.vel.y += (dy/dd) * 2;
+ 		}
+ 
+-		if(Key.left) self.direction=-1;
+-		if(Key.right) self.direction=1;
++		if(input.left) self.direction=-1;
++		if(input.right) self.direction=1;
+ 
+-		if(Key.left || Key.right || Key.up || Key.down){
++		if(input.left || input.right || input.up || input.down){
+ 			//if(self.frame==0) bounce=0.8;
+ 			self.frame++;
+ 			if(self.frame>9) self.frame=1;
+@@ -626,7 +626,7 @@ function Peep(config,level){
+ 	self.sway = 0;
+ 	var swayVel = 0;
+ 	var bouncy = [0.00, 0.25, 1.00, 0.90, 0.00, 0.00, 0.25, 1.00, 0.90, 0.00];
+-	self.draw = function(ctx){
++	self.draw = function(ctx, costume){
+ 		
+ 		var x = self.x;
+ 		var y = self.y;
+@@ -635,7 +635,7 @@ function Peep(config,level){
+ 		
+ 		y += -6*bouncy[self.frame];
+ 
+-		if((self.frame==4 || self.frame==9) && (STAGE !== 5 || finaleAudio.enabled())){
++		if(!costume && (self.frame==4 || self.frame==9) && (STAGE !== 5 || finaleAudio.enabled())){
+ 			createjs.Sound.play("step",{volume:0.5});
+ 		}
+ 
+@@ -648,6 +648,7 @@ function Peep(config,level){
+ 		ctx.scale(1/self.bounce, self.bounce);
+ 		//ctx.rotate(anim.rotate*0.15);
+ 		ctx.drawImage(images.peep,-25,-100,50,100);
++		if (costume) costume(ctx);
+ 		ctx.restore();
+ 
+ 	};

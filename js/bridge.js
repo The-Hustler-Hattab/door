@@ -17,7 +17,7 @@
 		const get = selector => scene.querySelector(selector);
 		const canvas = get("canvas"), ctx = canvas.getContext("2d");
 		const cities = [get(".west"), get(".east")];
-		const gold = get(".gold"), paper = get(".paper"), hint = get(".hint");
+		const door = get(".last-door"), paper = get(".paper"), hint = get(".hint");
 		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const events = new AbortController();
 		const listen = (node, event, fn) => node.addEventListener(event, fn, {signal: events.signal});
@@ -28,7 +28,11 @@
 			x: mirror(side, 175), y: deck, count: 0, built: 0, stride: 0, facing: side ? -1 : 1
 		}));
 		let active = 0, target = null, phase = reduced ? "collect" : "intro", phaseTime = 0, time = 0;
-		let lastTime, raf, sx, sy, unit, background, nextBurst = 0;
+		let lastTime, sx, sy, unit, skylineScale, background;
+		let cueTime = null;
+		let physicsTime = 0;
+		const world = {width:W, height:H, circles:[]};
+		for (const p of players) p.actor = new Peep(p, world);
 		const sparks = [], pieces = [];
 
 		// Keep the original game's layout viewport unchanged outside this chapter.
@@ -44,7 +48,9 @@
 		scene.style.setProperty("--door-y", (100*origin.y) + "%");
 		scene.classList.add("arriving");
 		get("header").hidden = false;
-		get(".message").hidden = gold.hidden = paper.hidden = true;
+		cities.forEach(city => city.hidden = false);
+		hint.hidden = false;
+		get(".message").hidden = door.hidden = paper.hidden = true;
 		get(".pieces").replaceChildren();
 		get(".progress").replaceChildren();
 		for (const side of [0, 1]) {
@@ -55,13 +61,8 @@
 				btn.className = "piece";
 				btn.style.left = 100 * piece.x / W + "%";
 				btn.style.top = 100 * piece.y / H + "%";
-				btn.setAttribute("aria-label", "Collect heart piece " + (pieces.length + 1) + " in " + cities[side].textContent);
-				btn.innerHTML = '<svg viewBox="0 0 60 60" aria-hidden="true">' +
-					'<g transform="' + (side ? 'translate(60 0) scale(-1 1)' : '') + '">' +
-					'<path d="M40 16 C26 -4 1 16 16 34 L40 53 L34 37 L42 29 L34 23 Z" fill="#ff456b" stroke="#fff2be" stroke-width="3" stroke-linejoin="round"/>' +
-					'<path d="M18 21 Q20 14 27 15" stroke="white" stroke-width="3" stroke-linecap="round" fill="none"/>' +
-					'<path fill="#fff4b9" d="M46 4 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2Z"/></g></svg>';
-				btn.firstChild.style.animationDelay = -pieces.length * .43 + "s";
+				btn.setAttribute("aria-label", "Collect heart " + (pieces.length + 1) + " in " + cities[side].textContent);
+				btn.style.animationDelay = -pieces.length * .43 + "s";
 				listen(btn, "click", () => {
 					if (phase !== "collect" || btn.hidden) return;
 					sound.start();
@@ -75,11 +76,12 @@
 		}
 
 		function select(side) {
+			if (side !== active) players[active].actor.vel = {x:0, y:0};
 			active = side;
 			cities.forEach((city, i) => city.classList.toggle("active", i === side));
 			const name = side ? "Mary Ann" : "Mohammed";
 			const count = players[0].count + players[1].count;
-			hint.textContent = name + "  ·  " + count + "/6  ·  Tap a heart piece or move with arrow keys";
+			hint.textContent = name + "  ·  " + count + "/6  ·  Tap a heart or use the arrow keys";
 		}
 		select(0);
 
@@ -109,8 +111,10 @@
 				select(1-active);
 			} else {
 				cities.forEach(city => city.classList.remove("active"));
-				hint.textContent = "The bridge is complete. Meet in the middle ♥";
-				phase = "walk";
+				release();
+				target = null;
+				hint.textContent = "The bridge is complete ♥";
+				phase = "built";
 				phaseTime = 0;
 			}
 		}
@@ -127,61 +131,96 @@
 			return fraction === 1;
 		}
 
+		function movePlayer() {
+			const p = players[active], a = p.actor;
+			let dx = 0, dy = 0;
+			if (target) {
+				dx = target.x-p.x;
+				dy = target.y-p.y;
+				const step = Math.min(1, 9 / (Math.hypot(dx,dy) || 1));
+				a.vel.x = dx*step;
+				a.vel.y = dy*step;
+			} else {
+				for (const code of held) {
+					dx += directions[code][0];
+					dy += directions[code][1];
+				}
+			}
+			// Use the same acceleration and friction as the first two chapters.
+			a.x = p.x;
+			a.y = p.y;
+			a.update(target ? {} : {left:dx<0, right:dx>0, up:dy<0, down:dy>0});
+			const x = mirror(active, clamp(mirror(active,a.x), 25, shore-22));
+			const y = clamp(a.y,392,575);
+			if (!dx && Math.abs(a.vel.x)<.1) a.vel.x = 0;
+			if (!dy && Math.abs(a.vel.y)<.1) a.vel.y = 0;
+			const dist = Math.hypot(x-p.x,y-p.y);
+			if (Math.abs(x-p.x)>.1) p.facing = Math.sign(x-p.x);
+			p.stride += dist*.065;
+			p.x=x; p.y=y;
+			const piece = pieces.find(item => item.side===active && !item.button.hidden &&
+				Math.hypot(item.x-p.x,item.y-p.y)<28);
+			if (piece) {
+				a.vel.x = a.vel.y = 0;
+				collect(p,piece);
+			}
+		}
+
+		function advance(next) {
+			phase = next;
+			phaseTime = 0;
+		}
 		function update(dt) {
 			time += dt;
 			phaseTime += dt;
-			if (phase === "intro" && phaseTime >= 1.35) phase = "collect";
-			const speed = 265 * unit * dt;
+			// Keep the strokes with the piano on slow displays. Silent play uses frame time.
+			if (phase==="infinity" && cueTime) phaseTime = Math.max(phaseTime, cueTime());
+			if (phase==="intro" && phaseTime>=1.25) advance("collect");
 			for (const p of players) {
 				const previous = Math.floor(p.built);
 				p.built = Math.min(p.count, p.built + dt * 3.5);
-				if (Math.floor(p.built) > previous) sound.play("wood", .11, .8);
+				if (Math.floor(p.built)>previous) sound.play("wood", .11, .8);
 			}
-			if (phase === "collect") {
-				const p = players[active];
-				if (target) {
-					walk(p, target.x - p.x, target.y - p.y, speed);
-				} else {
-					let dx = 0, dy = 0;
-					for (const code of held) {
-						dx += directions[code][0];
-						dy += directions[code][1];
-					}
-					walk(p, dx * W / sx, dy * W / sy, speed);
-					p.x = mirror(active, clamp(mirror(active, p.x), 25, shore-22));
-					p.y = clamp(p.y, 392, 575);
+			if (phase==="collect") {
+				physicsTime += dt;
+				while (physicsTime>=1/30 && phase==="collect") {
+					physicsTime -= 1/30;
+					movePlayer();
 				}
-				const piece = pieces.find(item => item.side === active && !item.button.hidden &&
-					Math.hypot((item.x - p.x)*sx, (item.y - p.y)*sy) < 31*unit);
-				if (piece) collect(p, piece);
-			} else if (phase === "walk" && phaseTime > .35) {
+			} else if (phase==="built" && phaseTime>.45) {
+				get("header").hidden = true;
+				advance("walk");
+				hint.textContent = "Meet in the middle ♥";
+			} else if (phase==="walk") {
 				let arrived = 0;
 				players.forEach((p, side) => {
-					const atShore = mirror(side, p.x) >= shore - .001;
-					const goal = atShore ? W/2 - 20 * unit/sx : shore;
-					if (walk(p, mirror(side, goal) - p.x, deck - p.y, speed * .68) && atShore) arrived++;
+					const atShore = mirror(side, p.x)>=shore-.001;
+					const goal = atShore ? W/2 - 21*unit/sx : shore;
+					const speed = reduced ? Infinity : 238*unit*dt;
+					if (walk(p,mirror(side,goal)-p.x,deck-p.y,speed) && atShore) arrived++;
 				});
-				if (arrived === 2) {
-					phase = "together";
-					phaseTime = 0;
-					get("header").hidden = true;
-					get(".message").hidden = false;
+				if (arrived===2) {
+					advance("together");
+					sound.reunion(reduced);
 					hint.hidden = true;
+					cities.forEach(city => city.hidden = true);
 				}
-			} else if (phase === "together") {
-				if (phaseTime >= nextBurst && nextBurst < 4) {
-					burst([210, 980, 370, 840][nextBurst], 165 + Math.random()*48, 64, 178);
-					sound.play("firework", .11, .81 + .08 * nextBurst);
-					nextBurst++;
-				}
-				if (phaseTime > (reduced ? .4 : 3)) {
-					phase = "door";
-					sound.play("heart", .17, 1.28);
-					gold.hidden = false;
-					gold.focus({preventScroll:true});
-					hint.hidden = false;
-					hint.textContent = "Open the golden door for a letter ♥";
-				}
+			} else if (phase==="together" && phaseTime>(reduced ? .1 : 1.25)) {
+				advance("infinity");
+				cueTime = sound.infinity();
+			} else if (phase==="infinity" && phaseTime>(reduced ? .1 : 2.9)) {
+				advance("message");
+				if (!cueTime) sound.play("heart", .14, 1.18);
+				sound.settle();
+				get(".message").hidden = false;
+			} else if (phase==="message" && phaseTime>(reduced ? .3 : 3.9)) {
+				advance("door");
+				door.hidden = false;
+				door.focus({preventScroll:true});
+				hint.hidden = false;
+				hint.textContent = "Open the door together ♥";
+			} else if (phase==="enter" && phaseTime>(reduced ? .15 : 1.7)) {
+				readLetter();
 			}
 			for (let i = sparks.length - 1; i >= 0; i--) {
 				const s = sparks[i];
@@ -199,16 +238,22 @@
 				const a = i * Math.PI * 2 / n;
 				const r = speed * (.55 + Math.random() * .45);
 				sparks.push({x, y, vx: Math.cos(a)*r, vy: Math.sin(a)*r - 35,
-					life: .55 + Math.random() * .62, color: ["#ff779e", "#ffdf81", "#fffbed"][i%3]});
+					life: .55 + Math.random() * .62, color: ["#e73d53", "#b61d32", "#f78596"][i%3]});
 			}
 		}
 
-		listen(gold, "click", () => {
+		listen(door, "click", () => {
 			if (phase !== "door") return;
-			phase = "letter";
 			sound.start();
+			sound.play("heart", .15);
+			door.hidden = true;
+			hint.hidden = true;
+			phase = "enter";
+			phaseTime = 0;
+		});
+		function readLetter() {
+			phase = "letter";
 			sound.letter();
-			cancelAnimationFrame(raf);
 			const letter = window.bridgeLetter;
 			get("h2").textContent = letter.greeting;
 			get(".lines").replaceChildren(...letter.paragraphs.map(line => {
@@ -217,18 +262,20 @@
 				return p;
 			}));
 			get(".signature").textContent = letter.signature;
-			gold.hidden = true;
+			door.hidden = true;
 			paper.hidden = false;
 			paper.scrollTop = 0;
 			get("article").tabIndex = -1;
 			get("article").focus({preventScroll:true});
-		});
+		}
 		listen(get(".finish"), "click", () => {
 			if (phase !== "letter") return;
 			phase = "ending";
 			events.abort();
 			sound.ending(document.getElementById("end_sound"));
 			scene.inert = true;
+			// Leave the two travelers together behind the fading letter.
+			draw();
 			hint.hidden = true;
 			const showEnd = onFinish();
 			const finish = () => {
@@ -259,238 +306,240 @@
 			canvas.height = Math.round(canvas.clientHeight * dpr);
 			sx = canvas.width / W;
 			sy = canvas.height / H;
-			unit = Math.min(sy, sx * 1.5, Math.sqrt(sx * sy));
+			unit = Math.min(sy * 1.26, sx * 2, Math.sqrt(sx * sy) * 1.14);
+			// Avoid stretching the skyline into towers on a tall phone.
+			skylineScale = clamp(Math.pow(sx/sy,.7), .4, 1);
+			scene.style.setProperty("--city-top", (50 - 30*skylineScale) + "%");
 			background = document.createElement("canvas");
 			background.width = canvas.width;
 			background.height = canvas.height;
 			const bg = background.getContext("2d");
 			bg.scale(sx, sy);
-			paintCoast(bg, unit/sx, unit/sy);
+			paintCoast(bg,skylineScale);
 			draw();
 		}
 		function draw() {
-			ctx.drawImage(background, 0, 0);
-			ctx.save();
-			ctx.scale(sx, sy);
 			const clock = reduced ? 0 : time;
-			for (let i = 0; i < 45; i++) {
-				const x = 600 + Math.sin(i*37.6) * (18+i*4) + Math.sin(clock*1.6+i)*12;
-				ctx.fillStyle = "rgba(255,219,154," + (.28+.15*Math.sin(i+clock*2)) + ")";
-				ctx.fillRect(x-16, 360+i*6.9, 12+(i*17)%40, 2);
-			}
-			players.forEach((p, side) => {
+			const reunion = ["together","infinity","message","door","enter","letter","ending"].includes(phase);
+			const fade = !reunion ? 0 : phase==="together" && !reduced ? smooth(phaseTime/1.25) : 1;
+			ctx.fillStyle="#fff";
+			ctx.fillRect(0,0,canvas.width,canvas.height);
+			if (fade<1) {
 				ctx.save();
-				if (side) { ctx.translate(W,0); ctx.scale(-1,1); }
-				for (let i=0; i<p.built; i++) {
-					const f = reduced ? 1 : Math.min(1, p.built-i);
+				ctx.globalAlpha=1-fade;
+				ctx.drawImage(background,0,0);
+				ctx.scale(sx,sy);
+				for (let i=0;i<4;i++) {
 					ctx.save();
-					ctx.translate(shore+i*span, deck + 54*(1-f));
-					ctx.globalAlpha = f;
-					paintSpan(ctx, i);
+					ctx.translate(385 + (i%2)*125 + 9*Math.sin(clock+i),535+i*22);
+					stroke(ctx,"M0 0 q9 9 18 0 q9 9 18 0 q9 9 18 0 m80 0 q9 9 18 0 q9 9 18 0","#a4a4a4",2);
 					ctx.restore();
 				}
+				players.forEach((p,side)=>{
+					ctx.save();
+					if(side) {ctx.translate(W,0);ctx.scale(-1,1);}
+					const built = p.built;
+					for (let i=0;i<built;i++) {
+						ctx.save();
+						ctx.translate(shore+i*span,deck);
+						ctx.scale(1,skylineScale);
+						paintSpan(ctx, reduced ? 1 : Math.min(1,built-i));
+						ctx.restore();
+					}
+					ctx.restore();
+				});
 				ctx.restore();
-			});
-			ctx.restore();
-			players.forEach((p, side) => {
-				ctx.save();
-				ctx.translate(p.x*sx, p.y*sy);
-				ctx.scale(unit, unit);
-				if (phase === "collect" && active === side) {
-					oval(ctx, 0, 0, 35 + Math.sin(clock*4)*3, 10, "#ffde8b");
-					oval(ctx, 0, 0, 29 + Math.sin(clock*4)*3, 7, "#9e5066");
-				}
-				paintPlayer(ctx, side, p.facing, reduced ? 0 : Math.sin(p.stride));
-				ctx.restore();
-			});
-			for (const s of sparks) {
-				ctx.globalAlpha = Math.min(1, s.life*2);
-				ctx.strokeStyle = s.color;
-				ctx.lineWidth = 3*unit;
-				ctx.beginPath();
-				ctx.moveTo(s.x*sx, s.y*sy);
-				ctx.lineTo(s.x*sx - s.vx*.08*unit, s.y*sy - s.vy*.08*unit);
-				ctx.stroke();
 			}
-			ctx.globalAlpha = 1;
+			const center = canvas.width/2, feet = deck*sy;
+			const entering = phase==="enter" && !reduced;
+			const travel = phase==="letter" ? 1 : entering ? smooth((phaseTime-.35)/1.1) : 0;
+			const doorY = .894*canvas.height;
+			if (phase==="door" || phase==="enter") {
+				const amount = entering ? 1 : reduced ? 1 : smooth(phaseTime/.6);
+				drawDoor(ctx,center,doorY,Math.min(unit,canvas.height*.00165)*amount,
+					entering ? Math.min(10,Math.floor(phaseTime*19)) : 0);
+			}
+			if (reunion && phase!=="together") {
+				// The first note sounds at 0.13 s and the high note lands at 2.65 s.
+				const progress = phase==="infinity" && !reduced ? smooth((phaseTime-.13)/2.52) : 1;
+				drawInfinity(ctx,center,feet,unit,progress,clock);
+			}
+			if (reunion) {
+				const reach=phase==="together" ? (reduced ? 1 : smooth(phaseTime/.65)) : 1;
+				const gap=21*unit*(1-travel*.6), y=feet+(doorY-feet)*travel;
+				ctx.save();
+				ctx.globalAlpha=1-smooth((travel-.45)/.55);
+				ctx.strokeStyle="#191919"; ctx.lineWidth=2.3*unit; ctx.lineCap="round";
+				ctx.beginPath();
+				for(const sign of [-1,1]) {
+					ctx.moveTo(center+sign*gap,y-21*unit);
+					ctx.lineTo(center+sign*gap*(1-reach),y-13*unit);
+				}
+				ctx.stroke();
+				ctx.restore();
+				if (phase==="together" || (phase==="infinity" && phaseTime<.7 && !reduced)) {
+					const alpha = phase==="together" ? reach : 1-smooth((phaseTime-.13)/.57);
+					drawVectorHeart(ctx,center,feet-78*unit,14*unit,"#ce2437",alpha);
+				}
+			}
+			players.forEach((p,side)=>{
+				const x = reunion ? center+(side?1:-1)*21*unit*(1-travel*.6) : p.x*sx;
+				const y = reunion ? feet+(doorY-feet)*travel : p.y*sy;
+				ctx.save();
+				ctx.translate(x,y);
+				ctx.scale(unit,unit);
+				ctx.globalAlpha=1-smooth((travel-.45)/.55);
+				if (phase==="collect" && active===side) {
+					oval(ctx,0,1,22+Math.sin(clock*4)*2,5,"#f9cbd0");
+				}
+				const a=p.actor;
+				// Draw with Peep's own sprite and bounce, in local coordinates.
+				a.x=a.y=0;
+				a.direction = reunion ? (side ? -1 : 1) : p.facing;
+				const walking = phase==="walk" || entering ||
+					(phase==="collect" && active===side && (target || held.size));
+				a.frame = reduced || !walking ? 0 : 1+Math.floor((entering ? travel*15 : p.stride*2.8)%9);
+				if (phase!=="collect" || reduced || active!==side) {a.sway=0;a.bounce=1;}
+				a.drawShadow(ctx);
+				a.draw(ctx,c=>accessory(c,side,reunion));
+				ctx.restore();
+			});
+			for(const s of sparks) {
+				ctx.globalAlpha=Math.min(1,s.life*2);
+				drawVectorHeart(ctx,s.x*sx,s.y*sy,4*unit,s.color);
+			}
+			ctx.globalAlpha=1;
 		}
 		function frame(now) {
 			const dt = lastTime ? Math.min(.05, (now-lastTime)/1000) : 0;
 			lastTime = now;
 			update(dt);
 			draw();
-			raf = requestAnimationFrame(frame);
+			if (phase !== "letter") requestAnimationFrame(frame);
 		}
 		listen(window, "resize", resize);
 		resize();
-		raf = requestAnimationFrame(frame);
+		requestAnimationFrame(frame);
 	};
 
+	function smooth(value) {
+		const t = clamp(value,0,1);
+		return t*t*(3-2*t);
+	}
 	function oval(c,x,y,w,h,color) {
-		c.fillStyle = color;
+		c.fillStyle=color;
 		c.beginPath();
 		c.ellipse(x,y,w,h,0,0,Math.PI*2);
 		c.fill();
 	}
-	function shape(c, path, color, width) {
-		const p = new Path2D(path);
-		if (width) {
-			c.strokeStyle = color;
-			c.lineWidth = width;
-			c.stroke(p);
-		} else {
-			c.fillStyle = color;
-			c.fill(p);
-		}
+	function stroke(c,data,color="#282828",width=3) {
+		c.lineCap=c.lineJoin="round";
+		c.lineWidth=width;
+		c.strokeStyle=color;
+		c.stroke(new Path2D(data));
 	}
-	function gradient(c, top, bottom, colors) {
-		const g = c.createLinearGradient(0,top,0,bottom);
-		colors.forEach((color,i) => g.addColorStop(i/(colors.length-1),color));
-		return g;
-	}
-
-	// Paint the distant scenery only when the viewport changes.
-	function paintCoast(c, ux, uy) {
-		c.fillStyle = gradient(c,0,357,["#211b45","#573569","#bc597f","#fd8d79","#ffcf91"]);
-		c.fillRect(0,0,W,360);
-		for (let i=1; i<128; i++) {
-			const x = i*439%W, y = i*i*109%265;
-			const r = i%8 === 1 ? 2 : 1;
-			oval(c,x,y,ux*r,uy*r,"#fff4ce9c");
-			if (r === 2) {
-				c.fillRect(x-.6, y-5,1.2,10);
-				c.fillRect(x-5, y-.6,10,1.2);
-			}
+	function accessory(c,side,blush) {
+		if (blush) {
+			oval(c,11,-64,6,3,"#f8a7ac");
+			oval(c,-10,-64,6,3,"#f8a7ac");
 		}
 		c.save();
-		c.translate(600,293);
-		c.scale(ux,uy);
-		const halo = c.createRadialGradient(0,0,54,0,0,178);
-		halo.addColorStop(0,"#ffdc87a6");
-		halo.addColorStop(1,"#ffc77b00");
-		oval(c,0,0,178,178,halo);
-		oval(c,0,0,61,61,"#fff3bb");
+		c.translate(side ? -14 : 0,side ? -92 : -42);
+		c.rotate(side ? -.36 : .06);
+		const bow=new Path2D("M0 0 Q-16 -14 -12 0 Q-16 13 0 1 Q16 13 12 -1 Q16 -13 0 0Z");
+		c.fillStyle=side?"#dd233a":"#427aa1";
+		c.fill(bow);
+		c.lineWidth=1.4;
+		c.strokeStyle="#222";
+		c.stroke(bow);
+		oval(c,0,0,2.9,3,side?"#a5112b":"#245272");
 		c.restore();
-		for (let i=0; i<16; i++) {
-			oval(c,(i*197)%1200,248+i*7,38+i%4*22,1+i%3,"#fff0c556");
-		}
-		shape(c,"M0 248 Q90 219 198 272 T373 307 L455 343 L583 358 H0Z M678 357 Q745 353 823 293 T970 268 Q1057 174 1200 241 V360Z","#b25774");
-		shape(c,"M0 270 Q157 241 266 303 T487 360 H0Z M763 357 Q864 331 930 304 T1035 293 Q1143 225 1200 278 V360Z","#763d68");
-		c.fillStyle = gradient(c,355,H,["#f9a37c","#b25778","#613a72","#241c48","#181433"]);
-		c.fillRect(0,355,W,H-355);
-		for (let i=0;i<225;i++) {
-			c.fillStyle = i%3 ? "#ffc69742" : "#401c503d";
-			c.fillRect(i*181%1200,356+i*i*71%300,10+i*37%61,1+i%3);
-		}
-		// Keep the skyline and palms in proportion on narrow screens.
-		c.save();
-		const skylineScale = Math.max(.46, Math.min(1, uy));
-		c.translate(0, 360*(1-skylineScale));
-		c.scale(1, skylineScale);
-		// Downtown and a yellow suspension bridge.
-		for (const [x,w,h] of [[0,38,103],[40,29,136],[73,39,90],[114,47,169],[167,28,120],[197,25,82],[226,32,111],[261,36,74],[301,34,45]]) {
-			c.fillStyle = "#3e2855";
-			c.fillRect(x,360-h,w,h);
-			c.fillRect(x+w*.25,351-h,w*.5,12);
-			c.fillRect(x+w*.5,328-h,2,32);
-			c.fillStyle = "#61345e";
-			c.fillRect(x,360-h,w*.28,h);
-			c.fillStyle = "#ffcb84";
-			for (let a=6;a<w-2;a+=8)
-				for (let b=10;b<h;b+=12)
-					if ((a*b+x)%11<4) c.fillRect(x+a,360-h+b,3,5);
-		}
-		shape(c,"M0 330 L368 344 M50 364 V266 M253 364 V280","#633755",12);
-		shape(c,"M0 329 L368 343 M50 363 V265 M253 363 V279 M0 309 Q27 304 50 265 Q154 380 253 279 Q299 342 368 343","#faba62",6);
-		for (let i=1;i<15;i++) {
-			const u = i/15, y = 265 + 230*u - 216*u*u;
-			c.fillStyle = "#faba62";
-			c.fillRect(50+203*u, y, 2, 66+8*u-(y-265));
-		}
-
-		// Manila Bay at sunset, with waterfront towers behind the palms.
-		for (const [x,w,h] of [[873,24,48],[900,29,81],[933,28,115],[964,32,97],[998,34,142],[1035,30,165],[1068,31,119],[1103,30,92],[1137,42,121],[1182,20,95]]) {
-			c.fillStyle = "#55325e";
-			c.fillRect(x,354-h,w,h);
-			c.fillStyle = "#89506c";
-			c.fillRect(x,354-h,w*.3,h);
-			for (let y=362-h;y<326;y+=10) {
-				c.fillStyle = (y+x)%7 < 3 ? "#ffbc84" : "#bd6982";
-				c.fillRect(x+4,y,w-8,2);
-			}
-		}
-		shape(c,"M830 353 L866 353 L860 358 H837Z M847 348 L847 309 Q829 336 831 348Z","#844361");
-		shape(c,"M850 349 L850 316 L864 349Z","#fff2bb");
-		shape(c,"M866 375 Q959 308 1038 322 Q1119 288 1200 307 V390Z","#412453");
-		for (const [x,y,k] of [[1165,201,1.0],[965,259,.56],[1105,250,.74]]) {
-			c.save();
-			c.translate(x,y);
-			c.scale(k,k);
-			shape(c,"M-3 0 Q-18 87 -63 178 H-39 Q-6 104 4 0Z","#2b2047");
-			for (const a of [-1.05,-.53,.07,.75,1.3,2.33,2.9,3.7]) {
-				c.save();
-				c.rotate(a);
-				shape(c,"M0 0 Q52 -52 101 4 Q75 -10 61 -6 L47 -15 L50 -6 Q15 -9 0 0","#2b2047");
-				c.restore();
-			}
-			c.restore();
-		}
-		c.restore();
+	}
+	function paintCoast(c,scale) {
+		// A few pen strokes for each place. Leave the center clear for the crossing.
+		c.lineJoin=c.lineCap="round";
+		c.fillStyle="#fafafa";
 		for (let side=0;side<2;side++) {
 			c.save();
 			if (side) { c.translate(W,0); c.scale(-1,1); }
-			shape(c,"M0 385 H306 Q334 393 340 440 V551 Q338 618 258 627 H0Z","#251942");
-			shape(c,"M0 400 H302 Q344 404 340 490 L337 562 Q319 608 224 609 H0Z","#934058");
-			shape(c,"M0 367 Q238 348 304 377 Q355 412 339 529 Q330 595 218 594 H0Z",gradient(c,356,601,["#e98672","#af536b","#6f3861"]));
-			for (let i=0; i<55; i++) {
-				const x = i*127%308, y=381+i*73%199;
-				oval(c,x,y,3+i%7,1+i%2,"#ffbc9555");
-			}
-			for (let i=0;i<50;i++) {
-				const x=i*73%284, y=357+i*31%19;
-				oval(c,x,y,12,5+i%11,"#4e2956");
-				oval(c,x-5,y-5,6,4,i%3 ? "#a34868" : "#ffac77");
-			}
+			c.fill(new Path2D("M0 368 Q165 360 305 367 Q347 369 340 485 L339 565 Q336 605 298 607 L0 609Z"));
+			stroke(c,"M-8 368 Q165 360 305 367 Q347 369 340 485 L339 565 Q336 605 298 607 L-8 609","#383838",3.2);
+			stroke(c,"M1 340 Q153 344 311 340 M42 347 l113 1 m29 0 l46 -1","#929292",2);
+			c.restore();
+		}
+		c.translate(0,340*(1-scale));
+		c.scale(1,scale);
+		// Pittsburgh skyline and suspension bridge.
+		stroke(c,"M0 318 H24 V245 H51 V314 H59 V229 H83 V280 H98 V189 H131 V272 H148 V235 H168 V304 H181 V259 H213 V313 H241 V289 H264 V330 M114 189 L113 168 M106 201 L106 261 M121 212 V257 M66 239 V273 M191 266 V299","#a9a9a9",2.8);
+		stroke(c,"M-4 316 Q33 305 59 259 Q134 363 224 262 Q259 313 303 327 M0 329 Q160 326 304 330 M56 340 L58 255 L64 254 L64 340 M221 340 V259 H228 L229 341","#3a3a3a",3.4);
+		for (let i=1;i<11;i++) {
+			const t=i/11;
+			const x=60+163*t, y=260+205*t*(1-t);
+			stroke(c,"M"+x+" "+y+" V328","#626262",1.8);
+		}
+		// Manila Bay, a sail, waterfront buildings and two palms.
+		stroke(c,"M932 339 V300 H958 V246 H979 V294 H990 V214 H1022 V264 H1039 V202 H1065 V303 H1079 V256 H1113 V283 H1139 V234 H1171 V315 H1200 M1046 210 V272 M1055 210 V272 M997 228 H1015 M997 237 H1015 M997 246 H1015 M967 260 V294 M1085 267 V306","#aaa",2.7);
+		stroke(c,"M859 332 h55 l-9 9 h-36Z M887 326 V278 Q874 300 865 326Z M894 326 V293 L909 326Z","#4a4a4a",2.8);
+		for (const [x,y,k] of [[1141,210,1],[1081,270,.56]]) {
+			c.save();
+			c.translate(x,y); c.scale(k,k);
+			stroke(c,"M-6 130 Q12 57 0 0 Q23 51 1 130 M0 0 Q-44 -47 -65 6 Q-29 -14 0 0 Q-42 -10 -50 43 Q-18 5 0 0 Q43 -14 53 41 Q27 10 0 0 Q27 -44 74 -6 Q29 -17 0 0 Q-3 -44 -45 -53 Q-6 -52 0 0","#333",3);
 			c.restore();
 		}
 	}
-
-	function paintSpan(c,i) {
-		c.fillStyle = "#4a2949";
-		c.fillRect(0,-8,span+1,28);
-		c.fillRect(2,9,10,37);
-		for (let n=0;n<5;n++) {
-			c.fillStyle = n%2 ? "#eda04f" : "#ffd183";
-			c.fillRect(n*span/5,-11,span/5-1,23);
-		}
-		c.fillStyle = "#ffc875";
-		c.fillRect(0,-44,5,36);
-		shape(c,"M3 -41 Q46 -24 87 -41","#fed17a",2.4);
-		oval(c,3,-44,5,5,"#fffbbe");
-		if (i === picks.length-1) oval(c,span,-41,4,4,"#fffbbe");
+	function paintSpan(c,f) {
+		c.save();
+		c.beginPath();
+		c.rect(-2,-50,span*f+3,112);
+		c.clip();
+		stroke(c,"M0 -5 Q40 -8 88 -5 M0 5 Q46 7 88 5 M1 5 L2 44 M5 6 L5 43 M0 -5 L0 -36 Q36 -18 87 -36 M87 -36 V-5","#333",2.8);
+		for(let x=11;x<span;x+=15) stroke(c,"M"+x+" -5 l-1 10","#999",1.5);
+		c.restore();
 	}
-
-	function paintPlayer(c, side, facing, step) {
-		const ink = "#251933", scarf = side ? "#ff517b" : "#51dbdb";
-		oval(c,0,1,24,6,"#31133866");
-		c.scale(facing,1);
-		oval(c,-7,-4-5*step,7,5,ink);
-		oval(c,8,-4+5*step,7,5,ink);
-		c.translate(0,-Math.abs(step)*4);
-		oval(c,0,-19,14,17,ink);
-		shape(c,"M-8 -29 Q-22 -19 -34 -26 L-28 -21 L-34 -15 Q-14 -12 -5 -24Z",scarf);
-		oval(c,0,-28,16,5,scarf);
-		oval(c,0,-46,22,21,ink);
-		oval(c,4,-45,16,14,"#fff1dc");
-		oval(c,0,-46,2.4,3.8,ink);
-		oval(c,13,-46,2.4,3.8,ink);
-		oval(c,-5,-40,3.5,2,"#ffa199");
-		shape(c,"M4 -41 Q7 -37 10 -41",ink,1.6);
-		if (side) {
-			for (let i=0;i<5;i++) oval(c,-14+Math.cos(i*1.26)*6,-60+Math.sin(i*1.26)*6,5,5,scarf);
-			oval(c,-14,-60,4,4,"#ffdf71");
-		} else {
-			shape(c,"M-19 -54 Q-22 -68 -5 -73 L-8 -66 L9 -70 L4 -61Z",ink);
+	function drawDoor(c,x,y,scale,frame) {
+		if (scale<=0) return;
+		c.save();
+		c.translate(x,y);
+		c.scale(scale,scale);
+		oval(c,0,0,35,5,"#ddd");
+		const offset=frame*68;
+		c.drawImage(images.door,offset%images.door.width,Math.floor(offset/images.door.width)*96,68,96,-34,-91,68,96);
+		if (frame===0) drawVectorHeart(c,0,-40,13,"#cf2638");
+		c.restore();
+	}
+	// The two loops are independent of the route taken on each shore.
+	function drawInfinity(c,x,feet,unit,progress,clock) {
+		const y=feet*.683;
+		const w=Math.min(x*.74,unit*209);
+		const h=Math.min(w*.38,feet*.157);
+		const pulse=1+.024*Math.sin(clock*3.1)*smooth((progress-.85)/.15);
+		const trace=clamp((progress-.17)/.83,0,1);
+		c.save();
+		c.lineCap=c.lineJoin="round";
+		c.shadowColor="#e321424d";
+		c.shadowBlur=unit*(7+2*Math.sin(clock*3));
+		c.strokeStyle="#ce2038";
+		c.lineWidth=Math.max(2.6*unit, h*.07);
+		for (const sign of [-1,1]) {
+			if (progress<.42) {
+				const startX=x+sign*unit*21, startY=feet-21*unit;
+				const from=smooth((progress-.16)/.26), to=smooth(progress/.17);
+				c.beginPath();
+				for(let i=0;i<=40;i++) {
+					const u=from+(to-from)*i/40;
+					c.lineTo(startX+(x-startX)*u+sign*unit*24*Math.sin(u*Math.PI),startY+(y-startY)*u);
+				}
+				c.stroke();
+			}
+			c.beginPath();
+			for(let i=0;i<=160;i++) {
+				const t=trace*i*Math.PI/160;
+				c.lineTo(x+sign*w*pulse*Math.sin(t),y-h*pulse*Math.sin(2*t));
+			}
+			c.stroke();
+			if(trace>0 && trace<1) oval(c,x+sign*w*Math.sin(trace*Math.PI),y-h*Math.sin(2*trace*Math.PI),4*unit,4*unit,"#d7273d");
 		}
+		if (trace>.91) drawVectorHeart(c,x,feet-73*unit,12*unit*pulse,"#d7273d",smooth((trace-.91)/.09));
+		c.restore();
 	}
 })();

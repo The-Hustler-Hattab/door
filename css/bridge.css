@@ -1,143 +1,120 @@
 #bridge {
-	position: fixed;
-	inset: 0;
-	z-index: 5;
-	overflow: hidden;
-	background: #211638;
-	color: #fff6dc;
-	text-align: center;
-	font-family: Georgia, serif;
-	--unit: min(1vw, 1.72vh);
-	--piece: clamp(44px, calc(5.4 * var(--unit)), 80px);
+	position:fixed;
+	inset:0;
+	z-index:5;
+	overflow:hidden;
+	background:white;
+	color:#282828;
+	text-align:center;
+	font:300 18px Helvetica,Arial,sans-serif;
+	--unit:min(1vw,1.72vh);
 }
-#bridge [hidden], #bridge[hidden] { display: none !important; }
-#bridge canvas { width: 100%; height: 100%; touch-action: none; }
+#bridge [hidden], #bridge[hidden] {display:none !important}
+#bridge canvas {width:100%;height:100%;touch-action:none}
 #bridge header, #bridge .message, #bridge .hint, #bridge .city {
-	position: absolute;
-	pointer-events: none;
-	text-shadow: 0 2px 10px #32193680;
+	position:absolute;
+	pointer-events:none;
 }
-#bridge header, #bridge .message, #bridge .hint { left: 0; right: 0; }
-#bridge header { top: 6%; }
+#bridge header, #bridge .message, #bridge .hint {left:0;right:0}
+#bridge header {top:7%}
 #bridge h1 {
-	font-size: clamp(24px, calc(4.5 * var(--unit)), 84px);
-	font-weight: 400;
-	letter-spacing: -.035em;
-	margin: 0;
+	font-size:clamp(24px,calc(3.6 * var(--unit)),58px);
+	letter-spacing:-.04em;
+	font-weight:300;
+	margin:0;
 }
-#bridge .progress { margin-top: 1.8vh; display: flex; justify-content: center; gap: .5em; }
-#bridge .progress i {
-	width: clamp(18px, 2.35vw, 36px);
-	height: 5px;
-	background: #120c2f60;
-	border: 1px solid #ffddc277;
-	border-radius: 5px;
-}
-#bridge .progress .lit { background: #ffda88; box-shadow: 0 0 10px #ff9e4f; }
+#bridge .progress {margin:1.5vh auto 0;display:flex;justify-content:center;gap:.38em}
+#bridge .progress i {width:10px;height:10px;border-radius:50%;border:1px solid #bbb}
+#bridge .progress .lit {background:#ca2336;border-color:#ca2336}
 #bridge .city {
-	top: 48%;
-	transform: translate(-50%,-50%);
-	font: 600 clamp(10px, calc(1.13 * var(--unit)), 19px) Arial, sans-serif;
-	letter-spacing: .14em;
-	text-transform: uppercase;
-	padding: .55em .94em;
-	background: #26183fe0;
-	border: 1px solid #fff0b982;
-	border-radius: 40px;
+	top:var(--city-top,20%); transform:translate(-50%,-50%);
+	font-size:clamp(14px,calc(2 * var(--unit)),30px);
+	color:#646464;
 }
-#bridge .west { left: 15%; }
-#bridge .east { left: 85%; }
-#bridge .active { background: #fff1c9; color: #552644; text-shadow: none; }
+#bridge .west {left:15%}
+#bridge .east {left:85%}
+#bridge .active {color:#bf1d32}
 #bridge .hint {
-	bottom: 3.2%;
-	font: 500 clamp(13px, calc(1.65 * var(--unit)), 24px)/1.4 system-ui, sans-serif;
-	padding: 0 3%;
+	bottom:3%; padding:0 4%;
+	color:#555;font-size:clamp(14px,calc(1.45 * var(--unit)),23px);
+	line-height:1.3;
 }
-#bridge button { cursor: pointer; touch-action: manipulation; }
-#bridge button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
-#bridge .piece, #bridge .gold {
-	position: absolute;
-	transform: translate(-50%, -50%);
-	padding: 0;
+#bridge button {cursor:pointer;touch-action:manipulation}
+#bridge button:focus-visible {outline:2px solid #a91c34;outline-offset:4px}
+#bridge .piece, #bridge .last-door {
+	position:absolute;
+	transform:translate(-50%,-50%);
+	padding:0;border:0;background:transparent;
 }
 #bridge .piece {
-	border: none;
-	background: none;
-	width: var(--piece);
-	height: var(--piece);
-	border-radius: 50%;
+	width:clamp(44px,calc(5.2 * var(--unit)),90px);
+	height:clamp(44px,calc(5.2 * var(--unit)),90px);
+	border-radius:50%;
 }
-#bridge .piece svg {
-	width: 100%;
-	height: 100%;
-	filter: drop-shadow(0 3px 0 #861244) drop-shadow(0 0 9px #ff586eb0);
-	animation: bridge-bob 2.1s ease-in-out infinite alternate;
+#bridge .piece::before {
+	content:"♥";display:block;
+	font:clamp(29px,calc(3.55 * var(--unit)),64px)/1 Arial,sans-serif;
+	color:#cf2338;text-shadow:0 0 15px #df183944;
+	animation:bridge-bob 1.5s ease-in-out infinite alternate;
+	animation-delay:inherit;
 }
-#bridge .piece:hover svg, #bridge .piece:focus-visible svg { filter: drop-shadow(0 0 9px #ffeca8); }
-@keyframes bridge-bob { to { transform: translateY(-9%); } }
-#bridge .message { top: 5%; padding: 0 5%; }
-#bridge .message p {
-	font-size: clamp(22px, calc(3.2 * var(--unit)), 62px);
-	line-height: 1.14;
-	max-width: 29em;
-	margin: auto;
-	text-wrap: balance;
+#bridge .piece:hover::before {color:#e51532;text-shadow:0 0 15px #eb173c88}
+@keyframes bridge-bob {to {transform:translateY(-12%)}}
+#bridge .message {
+	top:5%;padding:0 5%;
+	font-size:clamp(14px,min(3.5vw,4.35vh),44px);
+	line-height:1.25;letter-spacing:-.015em;
 }
+#bridge .message p {margin:0}
+#bridge .message p, #bridge .message strong { animation:soft-light .8s both; }
+#bridge .message p:nth-child(2) { animation-delay:.8s }
+#bridge .message p:nth-child(3) { animation-delay:1.6s }
 #bridge .message strong {
-	display: block;
-	font-size: clamp(16px, calc(2.2 * var(--unit)), 44px);
-	font-weight: 400;
-	font-style: italic;
-	margin-top: .6em;
-	color: #ffe4ac;
+	display:block;
+	margin-top:.55em;
+	color:#c02235;
+	font-weight:400;
+	animation-delay:2.5s;
 }
-#bridge .gold {
-	left: 50%;
-	top: 48%;
-	height: 21%;
-	aspect-ratio: .64;
-	background: linear-gradient(115deg,#fff6ab,#ec9d39 56%,#ffdc68);
-	border: max(3px, .7vh) solid #fff2ad;
-	border-radius: 100vw 100vw 3px 3px;
-	box-shadow: 0 0 0 3px #a76233, inset 0 0 0 3px #bd741c, 0 0 46px 10px #ffda69;
-	animation: bridge-appear .65s ease-out;
+#bridge .last-door {
+	top:82%;left:50%;
+	width:clamp(55px,10vmin,130px);
+	height:clamp(48px,15vh,180px);
 }
-#bridge .gold span { font-size: 5vh; color: #ad442f; text-shadow: 0 2px #ffeb8b; }
-#bridge .gold::after {
-	content: "";
-	position: absolute;
-	right: 10%; bottom: 32%;
-	width: 13%; aspect-ratio: 1;
-	border-radius: 50%;
-	background: #743f2f;
+@media (max-height:450px) {
+	#bridge .message {top:3%;font-size:4.3vh}
+	#bridge .hint {bottom:1.5%}
+	#bridge .progress i {width:6px;height:6px}
 }
-@keyframes bridge-appear { from { opacity: 0; transform: translate(-50%, -35%); } }
+@media (orientation:portrait) {
+	#bridge .message {top:10%;font-size:clamp(15px,min(4.6vw,4.2vh),32px)}
+}
 #bridge .paper {
 	position: absolute;
 	inset: 0;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	display: flex;
-	background: #190e30b5;
+	background: #1118;
 	padding: 4vh 5vw;
 }
 #bridge article {
 	box-sizing: border-box;
 	margin: auto;
 	width: min(100%, 580px);
-	color: #50223b;
-	background: #fff8e9;
+	color: #292929;
+	background: #fff;
 	padding: clamp(22px, 5vw, 50px);
 	border-radius: 6px;
 	box-shadow: 0 16px 60px #20102380;
-	outline: 1px solid #d2aa71;
+	outline: 1px solid #e4cace;
 	outline-offset: -10px;
 	text-align: left;
 	font-size: clamp(16px, 2.3vh, 21px);
 	line-height: 1.5;
 	overflow-wrap: anywhere;
 }
-#bridge h2, #bridge .signature { font-style: italic; font-weight: 400; color: #a32547; margin: 0; }
+#bridge h2, #bridge .signature { font-weight: 400; color: #a32547; margin: 0; }
 #bridge .signature { text-align: right; font-size: 1.2em; }
 #bridge .finish {
 	display: block;
@@ -150,22 +127,6 @@
 	padding: 12px 24px;
 }
 #bridge .finish:focus-visible { outline-color: #a32547; }
-@media (orientation: portrait) {
-	#bridge .city { letter-spacing: .06em; padding: .6em; }
-	#bridge .hint { bottom: 2%; }
-	#bridge .gold { height: min(19vh, 25vw); top: 53%; }
-	#bridge .gold span { font-size: 6vw; }
-}
-@media (max-height: 450px) {
-	#bridge header, #bridge .message { top: 2%; }
-	#bridge .message p { font-size: 5vh; }
-	#bridge .message strong { font-size: 4vh; margin-top: .2em; }
-	#bridge .hint { bottom: 1.5%; }
-}
-@media (prefers-reduced-motion: reduce) {
-	#bridge .piece svg, #bridge .gold { animation: none; }
-}
-
 #finale_sound, #bridge .sound {
 	position: absolute;
 	top: max(10px, env(safe-area-inset-top));
@@ -173,13 +134,13 @@
 	z-index: 3;
 	cursor: pointer;
 	padding: 9px 12px;
-	color: #fff1cf;
+	color: #fff;
 	border: 1px solid #fff1cf80;
-	background: #281d48e6;
+	background: #333;
 	border-radius: 24px;
 	font: 600 13px system-ui, sans-serif;
 }
-#bridge .sound:hover { background: #503159; }
+#bridge .sound:hover { background: #171717; }
 #bridge .paper { padding-top: max(62px, 5vh); }
 @media (max-width: 650px), (max-height: 450px) {
 	#bridge .sound { top: auto; bottom: 2%; right: 8px; font-size: 12px; padding: 8px; }
@@ -189,7 +150,7 @@
 
 #canvas_finale { touch-action: manipulation; }
 
-/* Carry the glow from the seventh-heart door into the sunset. */
+/* Carry the glow from the seventh-heart door onto the page. */
 #bridge.arriving {
 	animation: open-horizon 1.9s cubic-bezier(.45,0,.17,1) both;
 }
@@ -198,7 +159,7 @@
 	pointer-events: none;
 	position: absolute;
 	inset: 0;
-	background: radial-gradient(circle at var(--door-x) var(--door-y), #fff8cf, #ffdb958c, transparent 70%);
+	background:radial-gradient(circle at var(--door-x) var(--door-y), #fff, #ffe9ed99, transparent 70%);
 	animation: sunset-light 1.8s ease-out both;
 }
 @keyframes open-horizon {
@@ -217,7 +178,7 @@
 #bridge.arriving header, #bridge.arriving .pieces, #bridge.arriving .city {
 	animation-delay: .85s;
 }
-#bridge .paper article { animation: letter-in 1.1s cubic-bezier(.22,.68,.2,1) both; }
+#bridge .paper article { animation: letter-in .9s cubic-bezier(.22,.68,.2,1) both; }
 @keyframes letter-in {
 	from { opacity: 0; transform: translateY(18px) scale(.98); }
 	to { opacity: 1; transform: none; }
@@ -225,21 +186,7 @@
 @keyframes soft-light { from { opacity: 0; } to { opacity: 1; } }
 
 #whole_container.at-ending { transition: none; }
-#screen_three {
-	background: radial-gradient(ellipse at 50% 123%, #ea9177, #8c4467 33%, #442958 66%, #1c183a 100%);
-	color: #fff4d9;
-	overflow: hidden;
-}
-#screen_three::before {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background:
-		radial-gradient(circle at 17px 16px,#ffebc7 1px,transparent 1.8px) 0 0 / 173px 151px,
-		radial-gradient(circle at 66px 46px,#fff6dd 1px,transparent 1.4px) 0 0 / 283px 199px;
-	opacity: .55;
-	mask-image: linear-gradient(black,transparent 80%);
-}
+#screen_three { background:#fff; color:#222; overflow:hidden; }
 #end_sound {
 	position:absolute;
 	top: max(12px, env(safe-area-inset-top));
@@ -248,8 +195,8 @@
 	border-radius: 24px;
 	border: 1px solid #fff1cf80;
 	padding: 9px 12px;
-	background: #281d48e6;
-	color:#fff1cf;
+	background: #333;
+	color:#fff;
 	font: 600 13px system-ui,sans-serif;
 	cursor:pointer;
 }
@@ -267,26 +214,26 @@
 	text-align:center;
 }
 #end_hearts {
-	color:#ffcb9c;
-	font: clamp(30px,8vh,82px)/1 Georgia,serif;
-	text-shadow: 0 0 36px #ff9f7c;
+	color:#ce2038;
+	font: clamp(30px,8vh,82px)/1 Helvetica,Arial,sans-serif;
+	text-shadow: 0 0 28px #ff48624d;
 }
 #end_title {
-	color:#fff5dd;
-	font: 400 clamp(22px,min(7.4vw,9vh),78px)/1.12 Georgia,serif;
+	color:#222;
+	font: 400 clamp(22px,min(7.4vw,9vh),78px)/1.12 Helvetica,Arial,sans-serif;
 	letter-spacing:-.025em;
 }
 #replay_button {
 	margin-top:1vh;
-	background:#ffdfaa;
-	color:#502340;
+	background:#c92437;
+	color:white;
 	border:0;
 	border-radius:40px;
 	padding:12px 28px;
 	font:600 16px system-ui,sans-serif;
 	cursor:pointer;
 }
-#replay_button:hover { background:#ffedce; }
+#replay_button:hover { background:#ae1428; }
 .at-ending #end_hearts { animation: heartbeat 2.8s ease-in-out infinite; }
 .at-ending #end_title { animation: letter-in 1.8s 1.15s both; }
 .at-ending #replay_button { animation: soft-light 1.1s 2.45s both; }
@@ -301,4 +248,5 @@
 		animation: none;
 	}
 	#bridge.arriving::after { display:none; }
+	#bridge .piece::before, #bridge .message p, #bridge .message strong { animation:none; }
 }

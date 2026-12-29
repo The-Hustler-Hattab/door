@@ -7,7 +7,7 @@
 		const Context = window.AudioContext || window.webkitAudioContext;
 		const buffers = {};
 		const events = new AbortController();
-		let ctx, bus, music, closed = false, reading = false;
+		let ctx, bus, music, cue, closed = false, reading = false;
 		const failed = new Set();
 
 		function label() {
@@ -105,8 +105,25 @@
 				track = "music";
 				changeMusic();
 			},
+			reunion(reduced) {
+				// Let the bridge loop keep its place underneath the one-shot cue.
+				if (music && buffers.infinity) adjust(music.gain, .055, reduced ? .05 : .37);
+			},
+			infinity() {
+				cue = play("infinity", .44);
+				if (!cue) {
+					if (music) adjust(music.gain, .38, .25);
+					return null;
+				}
+				const started = ctx.currentTime;
+				return () => ctx.currentTime - started;
+			},
+			settle() {
+				if (music) adjust(music.gain, .36, 1.3);
+			},
 			letter() {
 				reading = true;
+				if (cue) adjust(cue.gain, 0, .2);
 				if (music) adjust(music.gain, .20, .5);
 				play("letter", .32);
 			},

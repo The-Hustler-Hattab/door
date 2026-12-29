@@ -541,17 +541,17 @@ function Peep(config,level){
 	self.frame = 0;
 	self.direction = 1;
 
-	self.update = function(){
+	self.update = function(input = Key){
 
 		// Keyboard
 
 		var dx = 0;
 		var dy = 0;
 
-		if(Key.left) dx-=1;
-		if(Key.right) dx+=1;
-		if(Key.up) dy-=1;
-		if(Key.down) dy+=1;
+		if(input.left) dx-=1;
+		if(input.right) dx+=1;
+		if(input.up) dy-=1;
+		if(input.down) dy+=1;
 
 		var dd = Math.sqrt(dx*dx+dy*dy);
 		if(dd>0){
@@ -559,10 +559,10 @@ function Peep(config,level){
 			self.vel.y += (dy/dd) * 2;
 		}
 
-		if(Key.left) self.direction=-1;
-		if(Key.right) self.direction=1;
+		if(input.left) self.direction=-1;
+		if(input.right) self.direction=1;
 
-		if(Key.left || Key.right || Key.up || Key.down){
+		if(input.left || input.right || input.up || input.down){
 			//if(self.frame==0) bounce=0.8;
 			self.frame++;
 			if(self.frame>9) self.frame=1;
@@ -626,7 +626,7 @@ function Peep(config,level){
 	self.sway = 0;
 	var swayVel = 0;
 	var bouncy = [0.00, 0.25, 1.00, 0.90, 0.00, 0.00, 0.25, 1.00, 0.90, 0.00];
-	self.draw = function(ctx){
+	self.draw = function(ctx, costume){
 		
 		var x = self.x;
 		var y = self.y;
@@ -635,7 +635,7 @@ function Peep(config,level){
 		
 		y += -6*bouncy[self.frame];
 
-		if((self.frame==4 || self.frame==9) && (STAGE !== 5 || finaleAudio.enabled())){
+		if(!costume && (self.frame==4 || self.frame==9) && (STAGE !== 5 || finaleAudio.enabled())){
 			createjs.Sound.play("step",{volume:0.5});
 		}
 
@@ -648,6 +648,7 @@ function Peep(config,level){
 		ctx.scale(1/self.bounce, self.bounce);
 		//ctx.rotate(anim.rotate*0.15);
 		ctx.drawImage(images.peep,-25,-100,50,100);
+		if (costume) costume(ctx);
 		ctx.restore();
 
 	};

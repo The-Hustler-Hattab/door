@@ -1,0 +1,167 @@
+#bridge {
+	position: fixed;
+	inset: 0;
+	z-index: 5;
+	overflow: hidden;
+	background: #211638;
+	color: #fff6dc;
+	text-align: center;
+	font-family: Georgia, serif;
+	--unit: min(1vw, 1.72vh);
+	--piece: clamp(44px, calc(5.4 * var(--unit)), 80px);
+}
+#bridge [hidden], #bridge[hidden] { display: none !important; }
+#bridge canvas { width: 100%; height: 100%; touch-action: none; }
+#bridge header, #bridge .message, #bridge .hint, #bridge .city {
+	position: absolute;
+	pointer-events: none;
+	text-shadow: 0 2px 10px #32193680;
+}
+#bridge header, #bridge .message, #bridge .hint { left: 0; right: 0; }
+#bridge header { top: 6%; }
+#bridge h1 {
+	font-size: clamp(24px, calc(4.5 * var(--unit)), 84px);
+	font-weight: 400;
+	letter-spacing: -.035em;
+	margin: 0;
+}
+#bridge .progress { margin-top: 1.8vh; display: flex; justify-content: center; gap: .5em; }
+#bridge .progress i {
+	width: clamp(18px, 2.35vw, 36px);
+	height: 5px;
+	background: #120c2f60;
+	border: 1px solid #ffddc277;
+	border-radius: 5px;
+}
+#bridge .progress .lit { background: #ffda88; box-shadow: 0 0 10px #ff9e4f; }
+#bridge .city {
+	top: 48%;
+	transform: translate(-50%,-50%);
+	font: 600 clamp(10px, calc(1.13 * var(--unit)), 19px) Arial, sans-serif;
+	letter-spacing: .14em;
+	text-transform: uppercase;
+	padding: .55em .94em;
+	background: #26183fe0;
+	border: 1px solid #fff0b982;
+	border-radius: 40px;
+}
+#bridge .west { left: 15%; }
+#bridge .east { left: 85%; }
+#bridge .active { background: #fff1c9; color: #552644; text-shadow: none; }
+#bridge .hint {
+	bottom: 3.2%;
+	font: 500 clamp(13px, calc(1.65 * var(--unit)), 24px)/1.4 system-ui, sans-serif;
+	padding: 0 3%;
+}
+#bridge button { cursor: pointer; touch-action: manipulation; }
+#bridge button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+#bridge .piece, #bridge .gold {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	padding: 0;
+}
+#bridge .piece {
+	border: none;
+	background: none;
+	width: var(--piece);
+	height: var(--piece);
+	border-radius: 50%;
+}
+#bridge .piece svg {
+	width: 100%;
+	height: 100%;
+	filter: drop-shadow(0 3px 0 #861244) drop-shadow(0 0 9px #ff586eb0);
+	animation: bridge-bob 2.1s ease-in-out infinite alternate;
+}
+#bridge .piece:hover svg, #bridge .piece:focus-visible svg { filter: drop-shadow(0 0 9px #ffeca8); }
+@keyframes bridge-bob { to { transform: translateY(-9%); } }
+#bridge .message { top: 5%; padding: 0 5%; }
+#bridge .message p {
+	font-size: clamp(22px, calc(3.2 * var(--unit)), 62px);
+	line-height: 1.14;
+	max-width: 29em;
+	margin: auto;
+	text-wrap: balance;
+}
+#bridge .message strong {
+	display: block;
+	font-size: clamp(16px, calc(2.2 * var(--unit)), 44px);
+	font-weight: 400;
+	font-style: italic;
+	margin-top: .6em;
+	color: #ffe4ac;
+}
+#bridge .gold {
+	left: 50%;
+	top: 48%;
+	height: 21%;
+	aspect-ratio: .64;
+	background: linear-gradient(115deg,#fff6ab,#ec9d39 56%,#ffdc68);
+	border: max(3px, .7vh) solid #fff2ad;
+	border-radius: 100vw 100vw 3px 3px;
+	box-shadow: 0 0 0 3px #a76233, inset 0 0 0 3px #bd741c, 0 0 46px 10px #ffda69;
+	animation: bridge-appear .65s ease-out;
+}
+#bridge .gold span { font-size: 5vh; color: #ad442f; text-shadow: 0 2px #ffeb8b; }
+#bridge .gold::after {
+	content: "";
+	position: absolute;
+	right: 10%; bottom: 32%;
+	width: 13%; aspect-ratio: 1;
+	border-radius: 50%;
+	background: #743f2f;
+}
+@keyframes bridge-appear { from { opacity: 0; transform: translate(-50%, -35%); } }
+#bridge .paper {
+	position: absolute;
+	inset: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	display: flex;
+	background: #190e30b5;
+	padding: 4vh 5vw;
+}
+#bridge article {
+	box-sizing: border-box;
+	margin: auto;
+	width: min(100%, 580px);
+	color: #50223b;
+	background: #fff8e9;
+	padding: clamp(22px, 5vw, 50px);
+	border-radius: 6px;
+	box-shadow: 0 16px 60px #20102380;
+	outline: 1px solid #d2aa71;
+	outline-offset: -10px;
+	text-align: left;
+	font-size: clamp(16px, 2.3vh, 21px);
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+#bridge h2, #bridge .signature { font-style: italic; font-weight: 400; color: #a32547; margin: 0; }
+#bridge .signature { text-align: right; font-size: 1.2em; }
+#bridge .finish {
+	display: block;
+	margin: 1.5em auto 0;
+	font: 600 16px system-ui, sans-serif;
+	background: #a32547;
+	color: white;
+	border: 0;
+	border-radius: 40px;
+	padding: 12px 24px;
+}
+#bridge .finish:focus-visible { outline-color: #a32547; }
+@media (orientation: portrait) {
+	#bridge .city { letter-spacing: .06em; padding: .6em; }
+	#bridge .hint { bottom: 2%; }
+	#bridge .gold { height: min(19vh, 25vw); top: 53%; }
+	#bridge .gold span { font-size: 6vw; }
+}
+@media (max-height: 450px) {
+	#bridge header, #bridge .message { top: 2%; }
+	#bridge .message p { font-size: 5vh; }
+	#bridge .message strong { font-size: 4vh; margin-top: .2em; }
+	#bridge .hint { bottom: 1.5%; }
+}
+@media (prefers-reduced-motion: reduce) {
+	#bridge .piece svg, #bridge .gold { animation: none; }
+}

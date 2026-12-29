@@ -809,6 +809,7 @@ var STAGE = 0;
 // 4 - I HEART YOU
 // 5 - Bonus finale level (collect glowing hearts)
 // 6 - Final Valentine end screen
+// 7 - Bridge chapter and letter, managed by startBridge
 
 function next(){
 	CURRENT_LEVEL++;
@@ -949,8 +950,16 @@ function startFinale(){
 function finishFinale(){
 	createjs.Sound.play("ding");
 	stopHearts("finale_hearts_layer");
-	STAGE = 6;
-	document.getElementById("whole_container").style.top = "-300%";
+	STAGE = 7;
+	var container = document.getElementById("whole_container");
+	container.inert = true;
+	Key.left = Key.right = Key.up = Key.down = false;
+	startBridge(function(){
+		STAGE = 6;
+		container.inert = false;
+		container.style.top = "-300%";
+		document.getElementById("replay_button").focus({preventScroll:true});
+	});
 }
 
 function replayGame(){

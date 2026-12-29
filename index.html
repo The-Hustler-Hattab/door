@@ -1,6 +1,7 @@
 <!doctype>
 <html>
 <head>
+	<meta charset="utf-8">
 
 	<!-- Place this data between the <head> tags of your website -->
 	<title>it's a(door)able — for Mary Ann Mejia</title>
@@ -23,6 +24,7 @@
 	<!-- Style -->
 	<link rel="stylesheet" type="text/css" href="css/index.css"> 
 
+	<link rel="stylesheet" href="css/bridge.css">
 </head>
 <body>
 
@@ -67,10 +69,38 @@
 		</div>
 		
 	</div>
+	<section id="bridge" hidden aria-label="The distance between us">
+		<canvas aria-hidden="true"></canvas>
+		<header>
+			<h1>The distance between us</h1>
+			<div class="progress" aria-hidden="true"></div>
+		</header>
+		<div class="message" role="status" hidden>
+			<p>Thousands of miles between us, yet somehow you still feel like home.</p>
+			<strong>Mahal na mahal kita, Mary Ann. ❤️</strong>
+		</div>
+		<div class="pieces"></div>
+		<div class="city west">Pittsburgh</div>
+		<div class="city east">Cebu</div>
+		<div class="hint" role="status"></div>
+		<button type="button" class="gold" hidden aria-label="Open the golden door to read your letter">
+			<span>♥</span>
+		</button>
+		<div class="paper" hidden>
+			<article aria-label="A letter for Mary Ann">
+				<h2></h2>
+				<div class="lines"></div>
+				<p class="signature"></p>
+				<button type="button" class="finish">Continue ♥</button>
+			</article>
+		</div>
+	</section>
 </body>
 </html>
 
 <script src="js/Key.js"></script>
+<script src="js/letter.js"></script>
+<script src="js/bridge.js"></script>
 <script src="js/game.js"></script>
 <script src="js/soundjs-0.6.0.min.js"></script>
 

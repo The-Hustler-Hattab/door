@@ -12,7 +12,7 @@
 		KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1]
 	};
 
-	window.startBridge = function (onFinish, previousSound) {
+	window.startBridge = function (onFinish, previousSound, origin = {x:.5, y:.75}) {
 		const scene = document.querySelector("#bridge");
 		const get = selector => scene.querySelector(selector);
 		const canvas = get("canvas"), ctx = canvas.getContext("2d");
@@ -27,7 +27,7 @@
 		const players = [0, 1].map(side => ({
 			x: mirror(side, 175), y: deck, count: 0, built: 0, stride: 0, facing: side ? -1 : 1
 		}));
-		let active = 0, target = null, phase = "collect", phaseTime = 0, time = 0;
+		let active = 0, target = null, phase = reduced ? "collect" : "intro", phaseTime = 0, time = 0;
 		let lastTime, raf, sx, sy, unit, background, nextBurst = 0;
 		const sparks = [], pieces = [];
 
@@ -40,6 +40,9 @@
 			document.head.append(viewport);
 		}
 		scene.hidden = false;
+		scene.style.setProperty("--door-x", (100*origin.x) + "%");
+		scene.style.setProperty("--door-y", (100*origin.y) + "%");
+		scene.classList.add("arriving");
 		get("header").hidden = false;
 		get(".message").hidden = gold.hidden = paper.hidden = true;
 		get(".pieces").replaceChildren();
@@ -127,6 +130,7 @@
 		function update(dt) {
 			time += dt;
 			phaseTime += dt;
+			if (phase === "intro" && phaseTime >= 1.35) phase = "collect";
 			const speed = 265 * unit * dt;
 			for (const p of players) {
 				const previous = Math.floor(p.built);
@@ -202,6 +206,7 @@
 		listen(gold, "click", () => {
 			if (phase !== "door") return;
 			phase = "letter";
+			sound.start();
 			sound.letter();
 			cancelAnimationFrame(raf);
 			const letter = window.bridgeLetter;
@@ -220,12 +225,32 @@
 		});
 		listen(get(".finish"), "click", () => {
 			if (phase !== "letter") return;
+			phase = "ending";
 			events.abort();
-			sound.close();
-			scene.hidden = true;
-			if (viewport) viewport.remove();
-			hint.hidden = false;
-			onFinish();
+			sound.ending(document.getElementById("end_sound"));
+			scene.inert = true;
+			hint.hidden = true;
+			const showEnd = onFinish();
+			const finish = () => {
+				scene.hidden = true;
+				scene.inert = false;
+				scene.classList.remove("arriving");
+				paper.hidden = true;
+				if (viewport) viewport.remove();
+				hint.hidden = false;
+				showEnd();
+			};
+			// Let the couple reappear briefly, then dissolve into the final greeting.
+			if (typeof scene.animate !== "function") {
+				finish();
+				return;
+			}
+			const veil = !reduced && paper.animate([{opacity:1},{opacity:0}],
+				{duration:720, easing:"ease-in-out", fill:"forwards"});
+			const dissolve = scene.animate([{opacity:1},{opacity:0}], {
+				delay: reduced ? 0 : 1050, duration: reduced ? 180 : 1450, easing:"ease-in-out"
+			});
+			dissolve.finished.then(finish, finish).then(() => { if (veil) veil.cancel(); });
 		});
 
 		function resize() {

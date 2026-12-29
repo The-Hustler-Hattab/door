@@ -8,6 +8,7 @@
 		const buffers = {};
 		const events = new AbortController();
 		let ctx, bus, music, closed = false, reading = false;
+		const failed = new Set();
 
 		function label() {
 			const off = muted || !ctx || ctx.state !== "running";
@@ -18,7 +19,7 @@
 			gain.gain.setTargetAtTime(level, ctx.currentTime, seconds);
 		}
 		function play(name, volume, rate = 1, loop = false) {
-			if (!buffers[name] || closed || (!loop && (muted || document.hidden))) return;
+			if (!buffers[name] || closed || (!loop && name !== "ending" && (muted || document.hidden))) return;
 			const source = ctx.createBufferSource();
 			const gain = ctx.createGain();
 			source.buffer = buffers[name];
@@ -30,15 +31,25 @@
 			source.start();
 			return {gain, source};
 		}
+		function fadeOut(seconds) {
+			if (!music) return;
+			adjust(music.gain, 0, seconds / 4);
+			music.source.stop(ctx.currentTime + seconds);
+			music = null;
+		}
 		function changeMusic() {
-			if (closed || !buffers[track] || music?.name === track) return;
-			if (music) {
-				adjust(music.gain, 0, .12);
-				music.source.stop(ctx.currentTime + .75);
+			if (closed || music?.name === track) return;
+			// Keep the current score until the next track has decoded.
+			if (!buffers[track]) {
+				if (track === "ending" && failed.has(track)) fadeOut(4);
+				return;
 			}
-			music = play(track, 0, 1, true);
+			const ending = track === "ending";
+			const next = play(track, 0, 1, !ending);
+			fadeOut(ending ? 2.4 : 1.9);
+			music = next;
 			music.name = track;
-			adjust(music.gain, reading ? .14 : .33, .18);
+			adjust(music.gain, ending ? .28 : (reading ? .20 : .38), ending ? .10 : .32);
 		}
 		async function load(name, data) {
 			try {
@@ -47,6 +58,8 @@
 				if (name === track) changeMusic();
 			} catch (_) {
 				// An unsupported clip must never block the game.
+				failed.add(name);
+				if (name === track) changeMusic();
 			}
 		}
 		function start() {
@@ -94,8 +107,14 @@
 			},
 			letter() {
 				reading = true;
-				if (music) adjust(music.gain, .14, .35);
+				if (music) adjust(music.gain, .20, .5);
 				play("letter", .32);
+			},
+			ending(next) {
+				bind(next);
+				track = "ending";
+				start();
+				changeMusic();
 			},
 			close() {
 				if (closed) return;
@@ -103,8 +122,8 @@
 				events.abort();
 				if (!ctx) return;
 				ctx.onstatechange = null;
-				if (bus) adjust(bus, 0, .025);
-				window.setTimeout(() => ctx.close().catch(() => {}), 160);
+				if (bus) adjust(bus, 0, .10);
+				window.setTimeout(() => ctx.close().catch(() => {}), 600);
 			}
 		};
 	};

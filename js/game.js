@@ -957,7 +957,14 @@ function startFinale(){
 }
 
 function finishFinale(){
+	if (STAGE !== 5) return;
 	if (finaleAudio.enabled()) createjs.Sound.play("ding");
+	// Calculate the door's position before entering the responsive bridge scene.
+	var bounds = finaleLevel.canvas.getBoundingClientRect();
+	var origin = {
+		x: (bounds.left + bounds.width * .5) / window.innerWidth,
+		y: (bounds.top + bounds.height * .75) / window.innerHeight
+	};
 	stopHearts("finale_hearts_layer");
 	document.getElementById("finale_sound").hidden = true;
 	STAGE = 7;
@@ -965,15 +972,23 @@ function finishFinale(){
 	container.inert = true;
 	Key.left = Key.right = Key.up = Key.down = false;
 	startBridge(function(){
-		finaleAudio = null;
-		STAGE = 6;
-		container.inert = false;
+		// Position the Valentine behind the still-opaque bridge before fading it out.
+		container.classList.add("at-ending");
 		container.style.top = "-300%";
-		document.getElementById("replay_button").focus({preventScroll:true});
-	}, finaleAudio);
+		return function(){
+			STAGE = 6;
+			container.inert = false;
+			document.getElementById("replay_button").focus({preventScroll:true});
+		};
+	}, finaleAudio, origin);
 }
 
 function replayGame(){
+	if (STAGE !== 6) return;
+	if (finaleAudio) finaleAudio.close();
+	finaleAudio = null;
+	document.getElementById("end_sound").hidden = true;
+	document.getElementById("whole_container").classList.remove("at-ending");
 	if(finaleBtnTimer){ clearTimeout(finaleBtnTimer); finaleBtnTimer = null; }
 	stopHearts();
 	finaleLevel = null;
@@ -1214,6 +1229,7 @@ function FinaleLevel(canvas){
 			var ddy = self.door.y - self.player.y;
 			if(self.door.scale > 0.8 && Math.abs(ddx) < 28 && Math.abs(ddy) < 24){
 				self.finished = true;
+				self.draw();
 				finishFinale();
 			}
 		}

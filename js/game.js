@@ -635,7 +635,7 @@ function Peep(config,level){
 		
 		y += -6*bouncy[self.frame];
 
-		if(self.frame==4 || self.frame==9){
+		if((self.frame==4 || self.frame==9) && (STAGE !== 5 || finaleAudio.enabled())){
 			createjs.Sound.play("step",{volume:0.5});
 		}
 
@@ -728,7 +728,7 @@ window.onload = function(){
 				}
 				if(framesLeft<135){
 					window.HAS_PLAYED_JAZZ = true;
-					createjs.Sound.play("jazz");
+					window.revealJazz = createjs.Sound.play("jazz");
 				}
 
 			}
@@ -851,6 +851,7 @@ var heartsInterval = null;
 var finaleHeartsInterval = null;
 var finaleBtnTimer = null;
 var finaleLevel = null;
+var finaleAudio = null;
 
 function spawnFloatingHeart(layerId){
 	var layer = document.getElementById(layerId || "hearts_layer");
@@ -936,9 +937,17 @@ function iHeartYou(){
 }
 
 function startFinale(){
+	if (STAGE === 5 || STAGE === 7) return;
+	if (window.revealJazz) {
+		window.revealJazz.stop();
+		window.revealJazz = null;
+	}
+	finaleAudio = window.bridgeAudio(document.getElementById("finale_sound"), "seven");
+	// Start during the "one more door" click, before the screen transition.
+	finaleAudio.start();
 	if(finaleBtnTimer){ clearTimeout(finaleBtnTimer); finaleBtnTimer = null; }
 	stopHearts("hearts_layer");
-	createjs.Sound.play("ding");
+	if (finaleAudio.enabled()) createjs.Sound.play("ding");
 
 	finaleLevel = new FinaleLevel(document.getElementById("canvas_finale"));
 	finaleLevel.draw();
@@ -948,18 +957,20 @@ function startFinale(){
 }
 
 function finishFinale(){
-	createjs.Sound.play("ding");
+	if (finaleAudio.enabled()) createjs.Sound.play("ding");
 	stopHearts("finale_hearts_layer");
+	document.getElementById("finale_sound").hidden = true;
 	STAGE = 7;
 	var container = document.getElementById("whole_container");
 	container.inert = true;
 	Key.left = Key.right = Key.up = Key.down = false;
 	startBridge(function(){
+		finaleAudio = null;
 		STAGE = 6;
 		container.inert = false;
 		container.style.top = "-300%";
 		document.getElementById("replay_button").focus({preventScroll:true});
-	});
+	}, finaleAudio);
 }
 
 function replayGame(){
@@ -990,6 +1001,25 @@ function replayGame(){
 		window.level = lvl;
 	},900);
 }
+
+// Retry after a device interrupts audio. Taps use canvas coordinates at any scale.
+window.addEventListener("keydown", function(event){
+	if (STAGE === 5 && /^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(event.code)) finaleAudio.start();
+});
+document.getElementById("canvas_finale").addEventListener("click", function(event){
+	if (STAGE !== 5 || !finaleLevel) return;
+	finaleAudio.start();
+	var rect = this.getBoundingClientRect();
+	var x = (event.clientX - rect.left) * this.width / rect.width;
+	var y = (event.clientY - rect.top) * this.height / rect.height;
+	if (finaleLevel.doorUnlocked && Math.abs(x - 450) < 55 && y > 255) {
+		finaleLevel.target = finaleLevel.door;
+	} else {
+		finaleLevel.target = finaleLevel.hearts.find(function(h){
+			return !h.collected && Math.hypot(x-h.x,y-h.y) < 58;
+		});
+	}
+});
 
 var finaleButton = document.getElementById("finale_button");
 if(finaleButton){
@@ -1097,6 +1127,17 @@ function FinaleLevel(canvas){
 	self.update = function(){
 		if(self.finished) return;
 		self.time += 0.08;
+		if (Key.left || Key.right || Key.up || Key.down) self.target = null;
+		if (self.target) {
+			var tx = self.target.x - self.player.x;
+			var ty = self.target.y - self.player.y;
+			var distance = Math.hypot(tx,ty);
+			var step = Math.min(1, 8 / (distance || 1));
+			self.player.vel.x = tx * step;
+			self.player.vel.y = ty * step;
+			self.player.direction = tx < 0 ? -1 : 1;
+			if (distance <= 8) self.target = null;
+		}
 		self.player.update();
 
 		// Keep Peep comfortably inside the rounded card
@@ -1131,7 +1172,7 @@ function FinaleLevel(canvas){
 				h.collected = true;
 				self.spawnBurst(h.x, h.y);
 				self.collectedCount++;
-				createjs.Sound.play("unlock");
+				if (finaleAudio.enabled()) createjs.Sound.play("unlock");
 				if(self.collectedCount >= self.hearts.length){
 					self.doorUnlocked = true;
 				}

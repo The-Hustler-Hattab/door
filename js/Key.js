@@ -16,6 +16,7 @@
 	// Event Handling
 	var onKeyDown = function(event){
 		if(window.STAGE === 7) return;
+		if(window.STAGE === 5 && (event.key === "Tab" || event.key === "Enter" || event.key === " ")) return;
 		var code = KEY_CODES[event.keyCode];
 	    Key[code] = true;
 	    if(window.STAGE==4 || window.STAGE==6) return;
@@ -24,6 +25,7 @@
 	}
 	var onKeyUp = function(event){
 		if(window.STAGE === 7) return;
+		if(window.STAGE === 5 && (event.key === "Tab" || event.key === "Enter" || event.key === " ")) return;
 		var code = KEY_CODES[event.keyCode];
 	    Key[code] = false;
 	    if(window.STAGE==4 || window.STAGE==6) return;

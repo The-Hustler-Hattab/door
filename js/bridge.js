@@ -12,7 +12,7 @@
 		KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1]
 	};
 
-	window.startBridge = function (onFinish) {
+	window.startBridge = function (onFinish, previousSound) {
 		const scene = document.querySelector("#bridge");
 		const get = selector => scene.querySelector(selector);
 		const canvas = get("canvas"), ctx = canvas.getContext("2d");
@@ -21,6 +21,8 @@
 		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const events = new AbortController();
 		const listen = (node, event, fn) => node.addEventListener(event, fn, {signal: events.signal});
+		const sound = previousSound || window.bridgeAudio(get(".sound"));
+		if (previousSound) previousSound.bridge(get(".sound"));
 		const held = new Set();
 		const players = [0, 1].map(side => ({
 			x: mirror(side, 175), y: deck, count: 0, built: 0, stride: 0, facing: side ? -1 : 1
@@ -59,6 +61,7 @@
 				btn.firstChild.style.animationDelay = -pieces.length * .43 + "s";
 				listen(btn, "click", () => {
 					if (phase !== "collect" || btn.hidden) return;
+					sound.start();
 					select(side);
 					target = piece;
 				});
@@ -82,6 +85,7 @@
 		listen(window, "keydown", e => {
 			if (phase !== "collect" || !Object.hasOwn(directions, e.code) || e.ctrlKey || e.altKey || e.metaKey) return;
 			e.preventDefault();
+			sound.start();
 			target = null;
 			held.add(e.code);
 		});
@@ -89,6 +93,7 @@
 
 		function collect(p, piece) {
 			piece.button.hidden = true;
+			sound.play("heart", .17, .78 + .07 * (players[0].count + players[1].count));
 			burst(piece.x, piece.y, 12, 66);
 			p.count++;
 			get(".progress").children[players[0].count + players[1].count - 1].className = "lit";
@@ -123,7 +128,11 @@
 			time += dt;
 			phaseTime += dt;
 			const speed = 265 * unit * dt;
-			for (const p of players) p.built = Math.min(p.count, p.built + dt * 3.5);
+			for (const p of players) {
+				const previous = Math.floor(p.built);
+				p.built = Math.min(p.count, p.built + dt * 3.5);
+				if (Math.floor(p.built) > previous) sound.play("wood", .11, .8);
+			}
 			if (phase === "collect") {
 				const p = players[active];
 				if (target) {
@@ -158,10 +167,12 @@
 			} else if (phase === "together") {
 				if (phaseTime >= nextBurst && nextBurst < 4) {
 					burst([210, 980, 370, 840][nextBurst], 165 + Math.random()*48, 64, 178);
+					sound.play("firework", .11, .81 + .08 * nextBurst);
 					nextBurst++;
 				}
 				if (phaseTime > (reduced ? .4 : 3)) {
 					phase = "door";
+					sound.play("heart", .17, 1.28);
 					gold.hidden = false;
 					gold.focus({preventScroll:true});
 					hint.hidden = false;
@@ -191,6 +202,7 @@
 		listen(gold, "click", () => {
 			if (phase !== "door") return;
 			phase = "letter";
+			sound.letter();
 			cancelAnimationFrame(raf);
 			const letter = window.bridgeLetter;
 			get("h2").textContent = letter.greeting;
@@ -209,6 +221,7 @@
 		listen(get(".finish"), "click", () => {
 			if (phase !== "letter") return;
 			events.abort();
+			sound.close();
 			scene.hidden = true;
 			if (viewport) viewport.remove();
 			hint.hidden = false;
@@ -370,11 +383,21 @@
 			c.fillRect(50+203*u, y, 2, 66+8*u-(y-265));
 		}
 
-		// Palm silhouettes and a small outrigger sail.
+		// Manila Bay at sunset, with waterfront towers behind the palms.
+		for (const [x,w,h] of [[873,24,48],[900,29,81],[933,28,115],[964,32,97],[998,34,142],[1035,30,165],[1068,31,119],[1103,30,92],[1137,42,121],[1182,20,95]]) {
+			c.fillStyle = "#55325e";
+			c.fillRect(x,354-h,w,h);
+			c.fillStyle = "#89506c";
+			c.fillRect(x,354-h,w*.3,h);
+			for (let y=362-h;y<326;y+=10) {
+				c.fillStyle = (y+x)%7 < 3 ? "#ffbc84" : "#bd6982";
+				c.fillRect(x+4,y,w-8,2);
+			}
+		}
 		shape(c,"M830 353 L866 353 L860 358 H837Z M847 348 L847 309 Q829 336 831 348Z","#844361");
 		shape(c,"M850 349 L850 316 L864 349Z","#fff2bb");
 		shape(c,"M866 375 Q959 308 1038 322 Q1119 288 1200 307 V390Z","#412453");
-		for (const [x,y,k] of [[1147,173,1.08],[980,245,.68],[1068,218,.8]]) {
+		for (const [x,y,k] of [[1165,201,1.0],[965,259,.56],[1105,250,.74]]) {
 			c.save();
 			c.translate(x,y);
 			c.scale(k,k);

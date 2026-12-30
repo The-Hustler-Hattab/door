@@ -44,19 +44,20 @@
 #gardenPair img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #secondMoment {opacity:0;transition:opacity 1.65s ease-in-out}
 #gardenVerse {
-	width:min(40vw,510px);font:clamp(25px,3.1vw,50px)/1.29 Georgia,serif;
-	text-align:left;white-space:pre-line;letter-spacing:-.025em;text-wrap:balance;
+	width:min(40vw,510px);font:clamp(32px,4.5vw,72px)/1.14 var(--pen);
+	color:#a42e47;text-align:center;text-wrap:balance;
 }
-#gardenVerse::first-line {font-family:var(--pen);font-size:1.45em;color:#a42e47}
 #gardenNote {
 	pointer-events:auto;position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;
 	display:flex;outline:none;background:#542535a6;animation:soft-light .95s both;
 	padding:64px 4vw max(30px,env(safe-area-inset-bottom));
 }
 @media (prefers-reduced-motion:no-preference) {
+	#garden[data-scene="note"] #gardenVerse {animation:garden-verse-out .55s both}
 	#gardenNote .gardenSheet {animation:letter-in .85s .25s both}
 	#garden[data-scene="reveal"] #gardenAct {animation:soft-light .55s both}
 }
+@keyframes garden-verse-out {to {opacity:0}}
 .gardenSheet {
 	width:min(540px,100%);box-sizing:border-box;margin:auto;padding:clamp(24px,5vw,50px);
 	background:#fffcf5;box-shadow:0 20px 55px #47102444;
@@ -74,7 +75,7 @@
 	#gardenTitle {top:max(12%,65px);left:4%;right:4%}
 	#gardenReveal {flex-direction:column;gap:4vh;justify-content:flex-start;padding:10vh 4% 12vh}
 	#gardenPair {height:min(47vh,83vw)}
-	#gardenVerse {width:95%;font-size:clamp(18px,min(5.6vw,2.95vh),34px);text-align:center}
+	#gardenVerse {width:95%;font-size:clamp(25px,min(8vw,4.25vh),49px)}
 	#garden button {font-size:14px;padding:12px 15px}
 }
 @media (max-height:520px) {
@@ -85,8 +86,8 @@
 	#gardenHelp {font-size:13px;margin-bottom:4px}
 	#garden #gardenHeart {width:48px;height:48px;font-size:30px}
 	#garden button {font-size:13px;padding:9px 15px;min-height:39px}
-	#gardenVerse {font-size:5.1vh}
-	#gardenPair {height:60vh}
+	#gardenVerse {font-size:min(7.4vh,8vw)}
+	#gardenPair {height:min(60vh,83vw)}
 	#gardenReveal {padding-top:4vh;padding-bottom:16vh}
 }
 @media(prefers-reduced-motion:reduce) {

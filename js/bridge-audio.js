@@ -160,12 +160,13 @@
 				track = "garden";
 				changeMusic();
 			},
-			moment() {
+			moment(kissAt) {
 				// Cue the violin entrance at the switch to the second photo,
 				// independent of how much time was spent exploring the garden.
 				if (buffers.garden && !closed) {
 					fadeOut(.9);
-					music = play("garden", 0, 1, true, 10.1);
+					const violinEntrance = 14.85;
+					music = play("garden", 0, 1, true, Math.max(0, violinEntrance - kissAt));
 					music.name = "garden";
 					adjust(music.gain, .44, .65);
 				}

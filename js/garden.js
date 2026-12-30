@@ -9,6 +9,19 @@
 		 note:"I know how much you love this picture. I love it too, Mary Ann. I can almost feel your hand on the back of my neck."}
 	];
 	const messages = ["One more kiss?", "I missed you.", "Isa pa, mahal ko.", "Okay, just one more…", "Who am I kidding? I could do this forever."];
+	// Each caption gets a quiet reading interval between the two fades.
+	const fadeSeconds=.85;
+	const captions=[
+		{start:0, text:"If I could stop time…"},
+		{start:4.2, text:"I know exactly when I would stop it."},
+		{start:9.8, text:"Right here."},
+		{start:13.8, text:"With you in my arms."},
+		{start:18.2, text:"No distance."},
+		{start:22, text:"No goodbyes."},
+		{start:25.8, text:"Just us."}
+	];
+	// Center the photo dissolve on the pause before “Right here.”
+	const kissCaptionAt=captions[2].start;
 	const $ = id => document.getElementById(id);
 	const min = Math.min, max = Math.max;
 	const clamp = x => min(1,max(0,x));
@@ -166,6 +179,7 @@
 
 	window.gardenPhotos=photos;
 	window.startGarden=function(canvas,ctx,sound,reduced,unlock,finish){
+		const kissAt=kissCaptionAt-(reduced?0:.825);
 		const root=$("garden"),title=$("gardenTitle"),line=$("gardenLine"),act=$("gardenAct");
 		const actions=$("gardenActions"),heart=$("gardenHeart"),exit=$("gardenExit");
 		const book=$("gardenBook"),reveal=$("gardenReveal"),verse=$("gardenVerse"),note=$("gardenNote");
@@ -173,7 +187,7 @@
 		const events=new AbortController();
 		const listen=(el,event,fn)=>el.addEventListener(event,fn,{signal:events.signal});
 		let mode="",elapsed=0,previous=0,clock=0,art,holding=false,progress=0;
-		let kissTime=0,kisses=0,active=true,auto=false,second=false,advanceTime=0;
+		let kissTime=0,kisses=0,active=true,auto=false,second=false,captionIndex=-1;
 		root.hidden=false;
 		for(const [i,im] of [one,two].entries()){
 			im.alt=photos[i].alt;
@@ -214,8 +228,7 @@
 				line.textContent="Just one more second…";
 				break;
 			case "reveal":
-				sound.moment();
-				verse.textContent="If I could stop time…";
+				sound.moment(kissAt);
 				break;
 			case "note":
 				sound.openGardenNote();
@@ -271,6 +284,26 @@
 		listen($("backGarden"),"click",()=>enter("again"));
 		listen(book,"click",()=>$("book").onclick());
 		listen(exit,"click",()=>{if(mode==="again")enter("exit");});
+		function updatePhotos(){
+			if(!second&&elapsed>=kissAt){
+				second=true;
+				two.style.opacity=1;
+			}
+			if(captions[captionIndex+1]&&elapsed>=captions[captionIndex+1].start){
+				captionIndex++;
+				verse.textContent=captions[captionIndex].text;
+			}
+			const age=elapsed-captions[captionIndex].start;
+			const next=captions[captionIndex+1];
+			const remaining=next?next.start-elapsed:Infinity;
+			const opacity=reduced?1:ease(min(age,remaining)/fadeSeconds);
+			if(verse.style.opacity!==String(opacity))verse.style.opacity=String(opacity);
+			if(!next&&age>=1.6&&act.hidden){
+				act.textContent="A note for you →";
+				act.hidden=false;
+				act.focus({preventScroll:true});
+			}
+		}
 		function update(dt){
 			elapsed+=dt;
 			if(!reduced&&mode!=="embrace")clock+=dt;
@@ -282,25 +315,7 @@
 				if(progress>=1)enter("embrace");
 			}
 			if(mode==="embrace"&&elapsed>(reduced?.08:1.3))enter("reveal");
-			if(mode==="reveal"){
-				if(elapsed>2&&advanceTime===0){
-					advanceTime=-1;
-					verse.textContent="If I could stop time…\nI know exactly when I would stop it.";
-				}
-				if(elapsed>=4.75&&!second){
-					second=true;two.style.opacity=1;
-				}
-				if(second){
-					const n=min(5,1+Math.floor(max(0,elapsed-5.6)/1.05));
-					if(n!==advanceTime){
-						advanceTime=n;
-						verse.textContent=["Right here.","With you in my arms.","No distance.","No goodbyes.","Just us."].slice(0,n).join("\n");
-					}
-				}
-				if(elapsed>10.1&&act.hidden){
-					act.textContent="A note for you →";act.hidden=false;act.focus({preventScroll:true});
-				}
-			}
+			if(mode==="reveal"&&act.hidden)updatePhotos();
 			kissTime=max(0,kissTime-dt);
 			if(mode==="exit"&&elapsed>(reduced?.12:1.35)){
 				active=false;events.abort();root.hidden=true;finish();

@@ -1,4 +1,4 @@
-// One context from the first user gesture through the letter. Playback is optional.
+// One context from the first user gesture through the Valentine. Playback is optional.
 (function () {
 	"use strict";
 	let muted = false;
@@ -8,6 +8,7 @@
 		const buffers = {};
 		const events = new AbortController();
 		let ctx, bus, music, cue, closed = false, reading = false;
+		let pulse, pulseStart;
 		const failed = new Set();
 
 		function label() {
@@ -18,18 +19,36 @@
 		function adjust(gain, level, seconds) {
 			gain.gain.setTargetAtTime(level, ctx.currentTime, seconds);
 		}
-		function play(name, volume, rate = 1, loop = false, offset = 0) {
+		function play(name, volume, rate = 1, loop = false, offset = 0, loopEnd = 0) {
 			if (!buffers[name] || closed || (!loop && name !== "ending" && (muted || document.hidden))) return;
 			const source = ctx.createBufferSource();
 			const gain = ctx.createGain();
 			source.buffer = buffers[name];
 			source.playbackRate.value = rate;
 			source.loop = loop;
+			if (loopEnd) {
+				source.loopStart = offset;
+				source.loopEnd = loopEnd;
+			}
 			gain.gain.value = volume;
 			source.connect(gain);
 			gain.connect(bus);
 			source.start(0, offset);
 			return {gain, source};
+		}
+		function syncPulse() {
+			if (!pulse || closed || document.hidden || ctx.state !== "running") return;
+			const heart = document.getElementById("end_hearts");
+			const beat = heart.getAnimations?.().find(a => a.animationName === "heartbeat");
+			if (beat) beat.currentTime = (ctx.currentTime - pulseStart) * 1000;
+		}
+		function startPulse() {
+			if (closed || pulse || track !== "ending" || !buffers.heartbeat) return;
+			// A quiet-to-quiet second of the garden recording, with peaks at 160 and 410 ms.
+			pulseStart = ctx.currentTime;
+			pulse = play("heartbeat", .24, 1, true, .85, 1.85);
+			pulse.gain.gain.setTargetAtTime(.12, pulseStart + 5.5, 1.6);
+			requestAnimationFrame(syncPulse);
 		}
 		function fadeOut(seconds) {
 			if (!music) return;
@@ -56,6 +75,7 @@
 				const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
 				buffers[name] = await ctx.decodeAudioData(bytes.buffer);
 				if (name === track) changeMusic();
+				if (name === "heartbeat") startPulse();
 			} catch (_) {
 				// An unsupported clip must never block the game.
 				failed.add(name);
@@ -69,7 +89,7 @@
 					ctx = new Context();
 					bus = ctx.createGain();
 					bus.connect(ctx.destination);
-					ctx.onstatechange = label;
+					ctx.onstatechange = () => { label(); syncPulse(); };
 					volume();
 					for (const [name, data] of Object.entries(window.bridgeClips)) load(name, data);
 					label();
@@ -81,6 +101,7 @@
 		}
 		function volume() {
 			if (bus && !closed) adjust(bus, muted || document.hidden ? 0 : 1, .012);
+			syncPulse();
 		}
 		function toggle() {
 			muted = ctx?.state === "running" && !muted;
@@ -148,6 +169,7 @@
 				track = "ending";
 				start();
 				changeMusic();
+				startPulse();
 			},
 			close() {
 				if (closed) return;
@@ -156,6 +178,7 @@
 				if (!ctx) return;
 				ctx.onstatechange = null;
 				if (bus) adjust(bus, 0, .10);
+				if (pulse) pulse.source.stop(ctx.currentTime + .55);
 				window.setTimeout(() => ctx.close().catch(() => {}), 600);
 			}
 		};

@@ -228,8 +228,14 @@
 	text-align:center;
 }
 #end_hearts {
+	display:grid;
+	place-items:center;
+	width:1em;
+	height:1em;
+	border-radius:50%;
 	color:#ce2038;
-	font: clamp(30px,8vh,82px)/1 Helvetica,Arial,sans-serif;
+	font: clamp(32px,9vh,90px)/1 Helvetica,Arial,sans-serif;
+	font-variant-emoji:text;
 	text-shadow: 0 0 28px #ff48624d;
 }
 #end_title {
@@ -248,12 +254,15 @@
 	cursor:pointer;
 }
 #replay_button:hover { background:#ae1428; }
-.at-ending #end_hearts { animation: heartbeat 2.8s ease-in-out infinite; }
+.at-ending #end_hearts { animation: heartbeat 1s ease-in-out infinite; }
 .at-ending #end_title { animation: letter-in 1.8s 1.15s both; }
 .at-ending #replay_button { animation: soft-light 1.1s 2.45s both; }
 @keyframes heartbeat {
-	0%,100% { transform: scale(1); }
-	50% { transform: scale(1.12); }
+	0%, 8% { transform:scale(1); box-shadow:0 0 0 0 #df264400; }
+	16% { transform:scale(1.2); box-shadow:0 0 0 .02em #df264425; }
+	30% { transform:scale(1.02); }
+	41% { transform:scale(1.13); }
+	64%, 100% { transform:scale(1); box-shadow:0 0 0 .26em #df264400; }
 }
 @media (prefers-reduced-motion: reduce) {
 	#bridge.arriving, #bridge.arriving header, #bridge.arriving .pieces, #bridge.arriving .city,

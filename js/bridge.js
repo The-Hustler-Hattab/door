@@ -12,7 +12,7 @@
 		KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1]
 	};
 
-	window.startBridge = function (onFinish, previousSound, origin = {x:.5, y:.75}) {
+	window.startBridge = function (onFinish, previousSound, origin = {x:.5, y:.75}, direct = false) {
 		const scene = document.querySelector("#bridge");
 		const get = selector => scene.querySelector(selector);
 		const canvas = get("canvas"), ctx = canvas.getContext("2d");
@@ -84,6 +84,9 @@
 			hint.textContent = name + "  ·  " + count + "/6  ·  Tap a heart or use the arrow keys";
 		}
 		select(0);
+		if (window.beginMemoryWalk) {
+			door.setAttribute("aria-label", "Walk through the door together and see our photographs");
+		}
 
 		function release() { held.clear(); }
 		listen(window, "blur", release);
@@ -220,7 +223,7 @@
 				hint.hidden = false;
 				hint.textContent = "Open the door together ♥";
 			} else if (phase==="enter" && phaseTime>(reduced ? .15 : 1.7)) {
-				readLetter();
+				startMemories();
 			}
 			for (let i = sparks.length - 1; i >= 0; i--) {
 				const s = sparks[i];
@@ -251,6 +254,25 @@
 			phase = "enter";
 			phaseTime = 0;
 		});
+		function startMemories() {
+			if (!window.beginMemoryWalk) {
+				readLetter();
+				return;
+			}
+			phase = "memories";
+			scene.classList.remove("arriving");
+			scene.classList.add("inWalk");
+			for (const selector of ["header", ".message", ".west", ".east", ".hint", ".pieces"]) {
+				get(selector).hidden = true;
+			}
+			window.beginMemoryWalk(ctx, canvas, sound, reduced, () => {
+				scene.classList.remove("inWalk");
+				get(".pieces").hidden = false;
+				readLetter();
+				draw();
+			}, {oval, stroke, accessory, clamp});
+		}
+
 		function readLetter() {
 			phase = "letter";
 			sound.letter();
@@ -316,7 +338,7 @@
 			const bg = background.getContext("2d");
 			bg.scale(sx, sy);
 			paintCoast(bg,skylineScale);
-			draw();
+			if (phase !== "memories") draw();
 		}
 		function draw() {
 			const clock = reduced ? 0 : time;
@@ -414,12 +436,14 @@
 			const dt = lastTime ? Math.min(.05, (now-lastTime)/1000) : 0;
 			lastTime = now;
 			update(dt);
+			if (phase === "memories") return;
 			draw();
 			if (phase !== "letter") requestAnimationFrame(frame);
 		}
 		listen(window, "resize", resize);
 		resize();
-		requestAnimationFrame(frame);
+		if (direct) startMemories();
+		else requestAnimationFrame(frame);
 	};
 
 	function smooth(value) {

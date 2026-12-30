@@ -702,7 +702,12 @@ window.onload = function(){
 			document.getElementById("loading").style.display = "none";
 		},300);
 
-		window.level = new Level(window.INTRO_LEVEL,true);
+		if (window.memoryMenu && new URLSearchParams(window.location.search).has("memories")) {
+			window.memoryMenu();
+			document.getElementById("replay_button").onclick = () => window.location.reload();
+		} else {
+			window.level = new Level(window.INTRO_LEVEL,true);
+		}
 
 		//////////
 
@@ -810,7 +815,7 @@ var STAGE = 0;
 // 4 - I HEART YOU
 // 5 - Bonus finale level (collect glowing hearts)
 // 6 - Final Valentine end screen
-// 7 - Bridge chapter and letter, managed by startBridge
+// 7 - Bridge, optional memory walk, and letter, managed by startBridge
 
 function next(){
 	CURRENT_LEVEL++;
@@ -957,7 +962,7 @@ function startFinale(){
 	document.getElementById("whole_container").style.top = "-200%";
 }
 
-function finishFinale(){
+function finishFinale(direct = false){
 	if (STAGE !== 5) return;
 	if (finaleAudio.enabled()) createjs.Sound.play("ding");
 	// Calculate the door's position before entering the responsive bridge scene.
@@ -981,7 +986,7 @@ function finishFinale(){
 			container.inert = false;
 			document.getElementById("replay_button").focus({preventScroll:true});
 		};
-	}, finaleAudio, origin);
+	}, finaleAudio, origin, direct);
 }
 
 function replayGame(){

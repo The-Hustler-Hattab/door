@@ -96,6 +96,7 @@
 		const seen=new Set();
 		// Position and camera are measured in photo intervals, independent of viewport width.
 		let pos=0,target=0,cam=0,dir=1,lastFrame=0,clock=0,key=0,live=true,openOnArrival=false,view;
+		let stride=0;
 		trail.hidden=false;
 		const clampStop=n=>clamp(n,0,last), atRest=()=>Math.abs(target-pos)<.001;
 		const verbs=keepsakes.map(m=>m.action).concat("Take our photo");
@@ -112,6 +113,7 @@
 		}
 		function go(n,open=false){
 			n=clampStop(n);
+			if(n!==pos&&!reduced)sound.start();
 			if(n!==pos)dir=n>pos?1:-1;
 			target=n;openOnArrival=open;
 			if(reduced)cam=pos=target;
@@ -123,12 +125,22 @@
 			sound.start();sound.play("heart",.13,1+target*.02);
 			showPage(target===last?snapshot:target);
 		}
+		// One nine-frame cycle per photo, with the two walkers a quarter cycle apart.
+		function advanceStride(distance){
+			// Keep the first and last footfalls clear of the photo's opening chime.
+			const before=Math.floor(stride*4+.5);
+			stride+=distance;
+			const step=Math.floor(stride*4+.5);
+			if(step!==before&&sound.enabled()){
+				createjs.Sound.play("step",{volume:step%2 ? .4 : .32});
+			}
+		}
 		function pair(c,x,y,scale,walking){
 			c.save();c.translate(x,y);c.scale(scale,scale);
 			actors.forEach((a,i)=>{
 				c.save();c.translate(i?22:-22,0);
 				a.direction=walking?dir:(i?-1:1);
-				a.frame=walking?1+Math.floor((clock*11+i*3)%9):0;
+				a.frame=walking?1+Math.floor(((stride+i*.25)%1)*9):0;
 				a.drawShadow(c);a.draw(c,p=>accessory(p,i,!walking));
 				c.restore();
 			});
@@ -248,7 +260,9 @@
 			if(!album.open){
 				if(!reduced)clock+=dt;
 				if(!atRest()){
-					pos+=Math.sign(target-pos)*Math.min(Math.abs(target-pos),dt*1.04);
+					const distance=Math.min(Math.abs(target-pos),dt*1.04);
+					pos+=Math.sign(target-pos)*distance;
+					advanceStride(distance);
 					if(atRest()){
 						pos=target;ui();
 						if(openOnArrival)reveal();

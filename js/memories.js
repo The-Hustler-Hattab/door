@@ -6,31 +6,34 @@
 	const byId=id=>document.getElementById(id);
 	const album=byId("album"), page=byId("page"), shelf=byId("shelf"), last=keepsakes.length;
 	let photo=0, walk=null;
+	const pages = keepsakes.slice();
+	const snapshot = -1;
+	const unlockKey = "door.garden.open.v1";
 	function showPage(i) {
 		photo=i;
-		const end = i === last;
+		const end = i === snapshot;
 		const item = end ? {
 			title: "Our next memory",
 			note: "I’m saving this spot for the next time I get to put my arm around you. Until then, I made us a little picture of our own.",
 			alt: "Our two little characters holding hands beneath a red heart."
-		} : keepsakes[i];
+		} : pages[i];
 		byId("print").hidden=end;
 		byId("snapshot").hidden=!end;
 		if(end)walk.snapshot(byId("snapshot"));
 		else byId("print").src=item.src;
 		byId("print").alt=item.alt;
 		byId("caption").textContent=item.title;
-		byId("counter").textContent=end?"To be continued":"Memory "+String(i+1).padStart(2,'0')+" / "+last;
+		byId("counter").textContent=end?"To be continued":i>=last?"♥ Secret garden ♥":"Memory "+String(i+1).padStart(2,'0')+" / "+last;
 		byId("note").textContent=item.note;
 		byId("browse").hidden=end;
 		byId("prevPhoto").disabled=i===0;
-		byId("nextPhoto").disabled=i===last-1;
-		byId('carry').hidden=!walk;
-		byId('carry').textContent=end?"Read my letter ♡":"Keep walking →";
+		byId("nextPhoto").disabled=i===pages.length-1;
+		byId('carry').hidden=!walk || i>=last;
+		byId('carry').textContent=end?"Open the flower door →":"Keep walking →";
 		shelf.hidden=true;page.hidden=false;
 		if(!album.open)album.showModal();
 		album.scrollTop=0;
-		if(walk){walk.pause();if(!end)walk.mark(i);}
+		if(walk){walk.pause();if(!end && i<last)walk.mark(i);}
 	}
 	function openShelf(){
 		if(walk)walk.pause();
@@ -38,14 +41,30 @@
 		if(!album.open)album.showModal();
 		album.scrollTop=0;
 	}
-	for(const [i,item] of keepsakes.entries()){
+	function thumbnail(item,i){
 		const b=document.createElement('button'),im=document.createElement('img');
 		im.src=item.src;im.alt=item.alt;
+		if(i>=last)b.className="goldMoment";
 		im.style.objectPosition="50% "+(100*(item.focusY ?? .5))+"%";
 		b.append(im,item.title);
 		b.onclick=()=>showPage(i);
 		byId('thumbs').append(b);
 	}
+	keepsakes.forEach(thumbnail);
+	function unlockGarden() {
+		if (pages.length !== last) return;
+		for (const item of window.gardenPhotos) {
+			thumbnail(item, pages.length);
+			pages.push(item);
+		}
+		try { localStorage.setItem(unlockKey,"yes"); } catch (_) { /* Session only. */ }
+	}
+	try {
+		if (localStorage.getItem(unlockKey) === "yes") unlockGarden();
+	} catch (_) { /* Storage can be blocked in private browsing. */ }
+	window.visitSecretGarden = function(ctx, canvas, sound, reduced, finish) {
+		window.startGarden(canvas, ctx, sound, reduced, unlockGarden, finish);
+	};
 	byId("leftPic").src=keepsakes[7%last].src;
 	byId("rightPic").src=keepsakes[8%last].src;
 	byId("centerPic").src=keepsakes[0].src;
@@ -55,13 +74,13 @@
 	byId('closeBook').onclick=()=>album.close();
 	byId('carry').onclick=()=>{
 		album.close();
-		if(photo===last)walk.finish();
+		if(photo===snapshot)walk.finish();
 		else walk.resumeAt(photo+1);
 	};
 	album.addEventListener('keydown',e=>{
-		if(page.hidden||photo===last)return;
+		if(page.hidden||photo===snapshot)return;
 		if(e.key==='ArrowLeft'&&photo>0)showPage(photo-1);
-		if(e.key==='ArrowRight'&&photo<last-1)showPage(photo+1);
+		if(e.key==='ArrowRight'&&photo<pages.length-1)showPage(photo+1);
 	});
 
 	window.beginMemoryWalk = function(ctx,canvas,sound,reduced,finish,tools){
@@ -102,7 +121,7 @@
 			if(!atRest()||album.open)return;
 			key=0;openOnArrival=false;
 			sound.start();sound.play("heart",.13,1+target*.02);
-			showPage(target);
+			showPage(target===last?snapshot:target);
 		}
 		function pair(c,x,y,scale,walking){
 			c.save();c.translate(x,y);c.scale(scale,scale);
@@ -136,7 +155,7 @@
 				byId('backStep').onclick=byId('nextStep').onclick=action.onclick=null;
 				trail.hidden=true;
 				walk=null;
-				finish();
+				window.visitSecretGarden(ctx,canvas,sound,reduced,finish);
 			}
 		};
 		byId('backStep').onclick=()=>go(target-1);
@@ -262,8 +281,9 @@
 			viewport.remove();
 			updateContainerScale();
 			startFinale();
-			if(which!=='seven')finishFinale(which==='walk');
+			if(which!=='seven')finishFinale(which==='garden'?'garden':which==='walk');
 		}
+		byId('gardenPreview').onclick=()=>launch('garden');
 		byId('preview_seven').onclick=()=>launch('seven');
 		byId('preview_bridge').onclick=()=>launch('bridge');
 		byId('goWalk').disabled=false;

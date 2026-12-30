@@ -51,6 +51,7 @@
 		cities.forEach(city => city.hidden = false);
 		hint.hidden = false;
 		get(".message").hidden = door.hidden = paper.hidden = true;
+		get(".pieces").hidden = false;
 		get(".pieces").replaceChildren();
 		get(".progress").replaceChildren();
 		for (const side of [0, 1]) {
@@ -265,12 +266,16 @@
 			for (const selector of ["header", ".message", ".west", ".east", ".hint", ".pieces"]) {
 				get(selector).hidden = true;
 			}
-			window.beginMemoryWalk(ctx, canvas, sound, reduced, () => {
+			const endMemories = () => {
 				scene.classList.remove("inWalk");
-				get(".pieces").hidden = false;
 				readLetter();
 				draw();
-			}, {oval, stroke, accessory, clamp});
+			};
+			if (direct === "garden" && window.visitSecretGarden) {
+				window.visitSecretGarden(ctx, canvas, sound, reduced, endMemories);
+			} else {
+				window.beginMemoryWalk(ctx, canvas, sound, reduced, endMemories, {oval, stroke, accessory, clamp});
+			}
 		}
 
 		function readLetter() {

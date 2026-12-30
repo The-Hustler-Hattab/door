@@ -1,0 +1,89 @@
+#garden {
+	position:absolute; inset:0; pointer-events:none;
+	color:#502337; font-family:Georgia,serif;
+	animation:soft-light .65s both;
+}
+#garden button {
+	pointer-events:auto; background:#982d4a; color:#fffdf7; border:0;
+	font:600 15px/1.2 Helvetica,Arial,sans-serif; min-height:46px;
+	border-radius:40px; padding:12px 23px; box-shadow:0 4px 15px #6414321c;
+}
+#garden button:hover {background:#7e243e}
+#gardenTitle {
+	position:absolute; top:11%; left:8%; right:8%; pointer-events:none;
+	text-shadow:0 1px 10px #fff, 0 0 27px #fff;
+}
+#chapterName {
+	font:bold 11px/1.5 Helvetica,sans-serif; letter-spacing:.23em;
+	text-transform:uppercase;color:#81354c;
+}
+#gardenLine {font:clamp(32px,min(5vw,7.5vh),72px)/1.07 var(--pen);margin:7px auto 0;text-wrap:balance}
+#gardenActions {position:absolute;bottom:max(4%,env(safe-area-inset-bottom));left:0;right:0}
+#gardenHelp {font:16px/1.4 Georgia,serif;margin:0 auto 10px;text-shadow:0 0 9px white}
+#gardenButtons {display:flex;align-items:center;justify-content:center;gap:12px}
+#garden #gardenBook,#garden #gardenExit {background:#fffcf1;color:#86324a;border:1px solid #bb814472}
+#garden #gardenBook {position:absolute;left:14px;top:14px;color:#8d5214;font-size:14px;padding:9px 14px;min-height:38px}
+#garden #gardenHeart {
+	position:absolute;left:50%;transform:translate(-50%,-50%);width:68px;height:68px;
+	color:#bf214b;background:radial-gradient(closest-side,#fffaf4 89%,transparent 91%),
+	conic-gradient(#c42248 var(--fill,0%),#f6cace 0);
+	box-shadow:0 0 0 6px #fff8,0 0 35px #da3a6a55;
+	font:42px/1 Arial,sans-serif;padding:0;touch-action:none;user-select:none;
+	-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#gardenReveal {
+	position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5vw;
+	padding:6vh 7vw 13vh; background:#fffaf6; animation:soft-light 1.05s both;
+}
+#gardenPair {
+	position:relative; height:min(72vh,52vw);aspect-ratio:3/4;flex:none;
+	border:9px solid white;box-shadow:0 20px 48px #77373224;transform:rotate(-2deg);
+}
+#gardenPair img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#secondMoment {opacity:0;transition:opacity 1.65s ease-in-out}
+#gardenVerse {
+	width:min(40vw,510px);font:clamp(25px,3.1vw,50px)/1.29 Georgia,serif;
+	text-align:left;white-space:pre-line;letter-spacing:-.025em;text-wrap:balance;
+}
+#gardenVerse::first-line {font-family:var(--pen);font-size:1.45em;color:#a42e47}
+#gardenNote {
+	pointer-events:auto;position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;
+	display:flex;outline:none;background:#542535a6;animation:soft-light .65s both;
+	padding:64px 4vw max(30px,env(safe-area-inset-bottom));
+}
+.gardenSheet {
+	width:min(540px,100%);box-sizing:border-box;margin:auto;padding:clamp(24px,5vw,50px);
+	background:#fffcf5;box-shadow:0 20px 55px #47102444;
+	outline:1px solid #d5aa725e;outline-offset:-11px;
+	text-align:left;font:clamp(17px,2.1vh,21px)/1.48 Georgia,serif;
+}
+.gardenSheet p {margin:0 0 .8em}
+.gardenStamp,.gardenSheet h3,.gardenSign {color:#a6324e;font:32px/1.12 var(--pen);text-align:center;margin:0 auto 16px}
+.gardenStamp {font:25px Georgia;color:#ca7089;margin:0 auto 5px}
+#backGarden {display:block;margin:20px auto 0}
+#album #thumbs .goldMoment {background:#fff4ce;box-shadow:0 1px 0 2px #dcb55d;color:#884c0b}
+#album #thumbs .goldMoment::before {content:"♥ ";color:#b77a10}
+#gardenPreview {display:inline-block;margin-top:6px;color:#943049;background:#fff4ea;border:1px solid #ecd3c6!important;padding:10px 20px}
+@media (orientation:portrait) {
+	#gardenTitle {top:max(12%,65px);left:4%;right:4%}
+	#gardenReveal {flex-direction:column;gap:4vh;justify-content:flex-start;padding:10vh 4% 12vh}
+	#gardenPair {height:min(47vh,83vw)}
+	#gardenVerse {width:95%;font-size:clamp(18px,min(5.6vw,2.95vh),34px);text-align:center}
+	#garden button {font-size:14px;padding:12px 15px}
+}
+@media (max-height:520px) {
+	#gardenTitle {top:3%;left:19%;right:19%}
+	#gardenLine {font-size:26px;margin:0}
+	#chapterName {font-size:9px}
+	#gardenActions {bottom:2%}
+	#gardenHelp {font-size:13px;margin-bottom:4px}
+	#garden #gardenHeart {width:48px;height:48px;font-size:30px}
+	#garden button {font-size:13px;padding:9px 15px;min-height:39px}
+	#gardenVerse {font-size:5.1vh}
+	#gardenPair {height:60vh}
+	#gardenReveal {padding-top:4vh;padding-bottom:16vh}
+}
+@media(prefers-reduced-motion:reduce) {
+	#garden,#gardenReveal,#gardenNote {animation:none}
+	#secondMoment {transition:none}
+}

@@ -26,6 +26,7 @@
 
 	<link rel="stylesheet" href="css/bridge.css">
 	<link rel="stylesheet" href="css/memories.css">
+	<link rel="stylesheet" href="css/garden.css">
 </head>
 <body>
 
@@ -102,6 +103,42 @@
 		 </div>
 		 </div>
 		</div>
+		<div id="garden" hidden>
+			<div id="gardenTitle">
+				<small id="chapterName">A secret garden</small>
+				<div id="gardenLine" aria-live="polite">If I could stop time…</div>
+			</div>
+			<div id="gardenReveal" hidden>
+				<div id="gardenPair">
+					<img id="firstMoment" alt="">
+					<img id="secondMoment" alt="">
+				</div>
+				<div id="gardenVerse" aria-live="polite"></div>
+			</div>
+			<div id="gardenNote" hidden tabindex="-1">
+				<div class="gardenSheet">
+					<div class="gardenStamp" aria-hidden="true">❀</div>
+					<h3>My favorite place in the world</h3>
+					<p>Mary Ann,</p>
+					<p>I know how much you love this picture. But I wonder if you know how much I love the moment behind it.</p>
+					<p>The way you held my face, the way you pulled me closer, and how everything else seemed to disappear for a little while.</p>
+					<p>Sometimes, when I miss you, I wish I could reach into this photograph and live that moment all over again.</p>
+					<p>And someday, my love, I won’t have to look at a picture to feel this close to you.</p>
+					<p>I’ll just have to reach for you.</p>
+					<p class="gardenSign">Mahal na mahal kita. ❤️</p>
+					<button id="backGarden">Back to the garden →</button>
+				</div>
+			</div>
+			<button id="gardenHeart" aria-label="Hold or tap the heart" hidden>♥</button>
+			<button id="gardenBook" hidden>♥ Album</button>
+			<div id="gardenActions">
+				<div id="gardenHelp"></div>
+				<div id="gardenButtons">
+					<button id="gardenAct">Open the door</button>
+					<button id="gardenExit" hidden>Read my letter →</button>
+				</div>
+			</div>
+		</div>
 		<div class="paper" hidden>
 			<article aria-label="A letter for Mary Ann">
 				<h2></h2>
@@ -119,7 +156,7 @@
 	   <h1>A walk through<br>our <i>memories</i></h1>
 	   <p>Little moments I wish I could step back into with you.</p>
 	   <button id="goWalk" class="red" disabled>Start our walk &nbsp; →</button>
-	   <div class="links"><button id="openBook">Photo album</button><button id="preview_seven">Seven Hearts</button><button id="preview_bridge">The bridge</button><a href="./index.html">Full game</a></div>
+	   <div class="links"><button id="openBook">Photo album</button><button id="gardenPreview">Secret garden</button><button id="preview_seven">Seven Hearts</button><button id="preview_bridge">The bridge</button><a href="./index.html">Full game</a></div>
 	  </div>
 	 </div>
 	</div>
@@ -152,6 +189,8 @@
 <script src="js/bridge-audio.js"></script>
 <!-- Without the optional local album, the bridge still opens the letter. -->
 <script src="private-memories/album.js"></script>
+<script src="js/garden-audio.js"></script>
+<script src="js/garden.js"></script>
 <script src="js/memories.js"></script>
 <script src="js/bridge.js"></script>
 <script src="js/game.js"></script>

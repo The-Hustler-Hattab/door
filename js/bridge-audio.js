@@ -18,7 +18,7 @@
 		function adjust(gain, level, seconds) {
 			gain.gain.setTargetAtTime(level, ctx.currentTime, seconds);
 		}
-		function play(name, volume, rate = 1, loop = false) {
+		function play(name, volume, rate = 1, loop = false, offset = 0) {
 			if (!buffers[name] || closed || (!loop && name !== "ending" && (muted || document.hidden))) return;
 			const source = ctx.createBufferSource();
 			const gain = ctx.createGain();
@@ -28,7 +28,7 @@
 			gain.gain.value = volume;
 			source.connect(gain);
 			gain.connect(bus);
-			source.start();
+			source.start(0, offset);
 			return {gain, source};
 		}
 		function fadeOut(seconds) {
@@ -120,6 +120,21 @@
 			},
 			settle() {
 				if (music) adjust(music.gain, .36, 1.3);
+			},
+			garden() {
+				track = "garden";
+				changeMusic();
+			},
+			moment() {
+				// Cue the violin entrance at the switch to the second photo,
+				// independent of how much time was spent exploring the garden.
+				if (buffers.garden && !closed) {
+					fadeOut(.9);
+					music = play("garden", 0, 1, true, 10.1);
+					music.name = "garden";
+					adjust(music.gain, .44, .65);
+				}
+				play("heartbeat", .46);
 			},
 			letter() {
 				reading = true;

@@ -19,6 +19,8 @@
 }
 #gardenLine {font:clamp(32px,min(5vw,7.5vh),72px)/1.07 var(--pen);margin:7px auto 0;text-wrap:balance}
 #gardenActions {position:absolute;bottom:max(4%,env(safe-area-inset-bottom));left:0;right:0}
+#garden[data-scene="opening"] :is(#gardenTitle,#gardenActions) {opacity:0;transition:opacity .35s ease}
+#garden[data-scene="meet"] :is(#gardenTitle,#gardenActions) {transition:opacity .45s ease}
 #gardenHelp {font:16px/1.4 Georgia,serif;margin:0 auto 10px;text-shadow:0 0 9px white}
 #gardenButtons {display:flex;align-items:center;justify-content:center;gap:12px}
 #garden #gardenBook,#garden #gardenExit {background:#fffcf1;color:#86324a;border:1px solid #bb814472}
@@ -48,8 +50,12 @@
 #gardenVerse::first-line {font-family:var(--pen);font-size:1.45em;color:#a42e47}
 #gardenNote {
 	pointer-events:auto;position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;
-	display:flex;outline:none;background:#542535a6;animation:soft-light .65s both;
+	display:flex;outline:none;background:#542535a6;animation:soft-light .95s both;
 	padding:64px 4vw max(30px,env(safe-area-inset-bottom));
+}
+@media (prefers-reduced-motion:no-preference) {
+	#gardenNote .gardenSheet {animation:letter-in .85s .25s both}
+	#garden[data-scene="reveal"] #gardenAct {animation:soft-light .55s both}
 }
 .gardenSheet {
 	width:min(540px,100%);box-sizing:border-box;margin:auto;padding:clamp(24px,5vw,50px);
@@ -85,5 +91,5 @@
 }
 @media(prefers-reduced-motion:reduce) {
 	#garden,#gardenReveal,#gardenNote {animation:none}
-	#secondMoment {transition:none}
+	#secondMoment,#garden[data-scene] :is(#gardenTitle,#gardenActions) {transition:none}
 }

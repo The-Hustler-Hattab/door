@@ -33,7 +33,7 @@
 	}
 
 	// Cache the ink and blossom layers on resize, drawing moving petals separately.
-	function landscape(canvas,gate){
+	function landscape(canvas){
 		const bg=document.createElement("canvas"), c=bg.getContext("2d");
 		const w=bg.width=canvas.width, h=bg.height=canvas.height;
 		const u=min(w/630,h/690), ground=h*.735, half=w/(2*u);
@@ -101,20 +101,26 @@
 			}
 			c.restore();
 		}
-		if(gate){
-			c.save();c.translate(0,-1);c.scale(1.8,1.8);
-			ellipse(c,0,1,52,6,"#d5aaa2");
-			pen(c,"M-42 0 L-44 -112 L42 -106 L39 0 Z",ink,3,"#8f3545");
-			pen(c,"M-34 0 L-36 -102 L34 -97 L31 0 Z",gold,1.8,"#642d40");
-			pen(c,"M-50 -112 Q-5 -105 50 -107",ink,5);
-			drawVectorHeart(c,0,-45,16,"#ffce71");
-			for(let i=0;i<36;i++){
-				const x=rand()*98-49,y=i<23?-111+rand()*10:-109+rand()*40;
-				flower(c,i<23?x:(i%2?39:-40)+rand()*6,y,4+rand()*5,petalColors[i%5]);
-			}
-			c.restore();
-		}
-		return {bg,w,h,u,ground};
+		const blossoms=Array.from({length:36},(_,i)=>[
+			i<23?rand()*98-49:(i%2?39:-40)+rand()*6,
+			i<23?-111+rand()*10:-109+rand()*40,4+rand()*5,petalColors[i%5]
+		]);
+		return {bg,w,h,u,ground,blossoms};
+	}
+	function flowerDoor(c,art,open){
+		c.save();c.scale(1.8*art.u,1.8*art.u);
+		ellipse(c,0,1,52,6,"#d5aaa2");
+		pen(c,"M-42 0 L-44 -112 L42 -106 L39 0 Z",ink,3,"#8f3545");
+		pen(c,"M-34 0 L-36 -102 L34 -97 L31 0 Z",gold,1.8,"#fff5ce");
+		// Swing the panel around its left edge, leaving the flowers on the frame.
+		c.save();c.translate(-35,0);
+		c.transform(1-.96*open,.13*open,0,1,0,0);
+		pen(c,"M1 0 L-1 -102 L69 -97 L66 0 Z",gold,1.8,"#642d40");
+		drawVectorHeart(c,35,-45,16,"#ffce71");
+		c.restore();
+		pen(c,"M-50 -112 Q-5 -105 50 -107",ink,5);
+		for(const blossom of art.blossoms)flower(c,...blossom);
+		c.restore();
 	}
 
 	function person(c,girl,x,y,scale,step,lean,kiss){
@@ -166,7 +172,7 @@
 		const one=$("firstMoment"),two=$("secondMoment"),help=$("gardenHelp");
 		const events=new AbortController();
 		const listen=(el,event,fn)=>el.addEventListener(event,fn,{signal:events.signal});
-		let mode="",elapsed=0,previous=0,clock=0,art,gate,holding=false,progress=0;
+		let mode="",elapsed=0,previous=0,clock=0,art,holding=false,progress=0;
 		let kissTime=0,kisses=0,active=true,auto=false,second=false,advanceTime=0;
 		root.hidden=false;
 		for(const [i,im] of [one,two].entries()){
@@ -176,10 +182,13 @@
 		two.style.opacity=0;
 		function enter(state){
 			mode=state;elapsed=0;
+			root.setAttribute("data-scene",mode);
 			const reading=mode==="note", cinema=mode==="reveal";
-			note.hidden=!reading;reveal.hidden=!cinema;
+			note.hidden=!reading;reveal.hidden=!(cinema||reading);
+			reveal.setAttribute("aria-hidden",String(!cinema));
 			title.hidden=reading||cinema;
 			actions.hidden=reading;
+			actions.inert=mode==="opening";
 			heart.hidden=mode!=="heart";
 			book.hidden=exit.hidden=mode!=="again";
 			act.hidden=["approach","heart","embrace","reveal","exit"].includes(mode);
@@ -209,9 +218,11 @@
 				verse.textContent="If I could stop time…";
 				break;
 			case "note":
+				sound.openGardenNote();
 				unlock();note.scrollTop=0;note.focus({preventScroll:true});
 				break;
 			case "again":
+				sound.settle();
 				$("chapterName").textContent="Two golden memories unlocked";
 				line.textContent=messages[0];act.textContent="Kiss me ♥";
 				help.textContent="Tap us for another kiss.";
@@ -221,22 +232,24 @@
 				$("chapterName").textContent="One last door";
 				break;
 			}
-			if(!act.hidden&&!reading)act.focus({preventScroll:true});
+			if(!act.hidden&&!actions.hidden&&!actions.inert)act.focus({preventScroll:true});
 		}
 		function interact(){
 			if(!active||$("album").open)return;
 			sound.start();
-			if(mode==="gate"){sound.play("heart",.13);enter("meet");}
+			if(mode==="gate"){sound.play("heart",.13);enter(reduced?"meet":"opening");}
 			else if(mode==="meet")enter("approach");
 			else if(mode==="heart")auto=true;
-			else if(mode==="reveal"&&!act.hidden)enter("note");
 			else if(mode==="again"&&kissTime<=.1){
 				kissTime=1.35;
 				line.textContent=messages[++kisses%messages.length];
 				sound.play("heart",.13,1+.04*(kisses%4));
 			}
 		}
-		listen(act,"click",interact);
+		listen(act,"click",()=>{
+			if(mode==="reveal"&&!act.hidden)enter("note");
+			else interact();
+		});
 		listen(canvas,"click",interact);
 		listen(heart,"pointerdown",e=>{
 			if(e.button!==0)return;
@@ -249,6 +262,7 @@
 		listen(window,"blur",()=>{holding=false;});
 		listen(window,"keydown",e=>{
 			if(e.repeat||$("album").open||e.altKey||e.ctrlKey||e.metaKey)return;
+			if(mode==="reveal")return; // Only the focused note button advances the photographs.
 			if((mode==="meet"&&["ArrowLeft","KeyA"].includes(e.code))||
 				(["Space","Enter"].includes(e.code)&&e.target.tagName!=="BUTTON"&&mode!=="note")){
 				e.preventDefault();interact();
@@ -260,6 +274,7 @@
 		function update(dt){
 			elapsed+=dt;
 			if(!reduced&&mode!=="embrace")clock+=dt;
+			if(mode==="opening"&&elapsed>=1.5)enter("meet");
 			if(mode==="approach"&&elapsed>(reduced?.05:1.8))enter("heart");
 			if(mode==="heart"){
 				if(holding||auto)progress=clamp(progress+dt/(reduced?.15:1.5));
@@ -285,7 +300,6 @@
 				if(elapsed>10.1&&act.hidden){
 					act.textContent="A note for you →";act.hidden=false;act.focus({preventScroll:true});
 				}
-				if(elapsed>15)enter("note");
 			}
 			kissTime=max(0,kissTime-dt);
 			if(mode==="exit"&&elapsed>(reduced?.12:1.35)){
@@ -294,21 +308,27 @@
 		}
 		function paint(){
 			if(!canvas.width||!canvas.height||mode==="note"||(mode==="reveal"&&elapsed>1.15))return;
-			const door=mode==="gate"||mode==="exit";
-			if(!art||gate!==door||art.w!==canvas.width||art.h!==canvas.height){
-				gate=door;art=landscape(canvas,gate);
-			}
+			const opening=mode==="opening", door=mode==="gate"||mode==="exit";
+			if(!art||art.w!==canvas.width||art.h!==canvas.height)art=landscape(canvas);
 			const {bg,w,h,u,ground}=art;
 			ctx.save();
-			const approaching=mode==="meet"?0:mode==="approach"?ease(elapsed/1.8):1;
+			const approaching=mode==="meet"||opening?0:mode==="approach"?ease(elapsed/1.8):1;
 			const together=mode==="heart"?ease(progress):mode==="again"?1:mode==="embrace"||mode==="reveal"?1:0;
 			const repeatKiss=reduced?Number(kissTime>0):Math.sin(kissTime/1.35*Math.PI);
 			const kiss=mode==="again"?repeatKiss:mode==="embrace"?ease(elapsed/1.1):mode==="reveal"?1:0;
 			const scale=min(h/482,w/365)*(1+.26*together);
-			const zoom=1+(.09*approaching+.12*together)*(reduced||door?0:1);
+			const light=opening?ease(elapsed/.8)*(1-ease((elapsed-.8)/.7)):0;
+			const zoom=opening?1+light*.13:1+(.09*approaching+.12*together)*(reduced||door?0:1);
 			ctx.translate(w/2,ground);ctx.scale(zoom,zoom);ctx.drawImage(bg,-w/2,-ground);
 			ctx.lineCap=ctx.lineJoin="round";
+			if(door||opening){
+				ctx.save();
+				if(opening)ctx.globalAlpha=1-ease((elapsed-.56)/.42);
+				flowerDoor(ctx,art,opening?ease(elapsed/.78):0);
+				ctx.restore();
+			}
 			if(!door){
+				if(opening)ctx.globalAlpha=ease((elapsed-.72)/.74);
 				const gap=scale*(35-6*together-5*kiss);
 				const step=mode==="approach"?Math.sin(elapsed*15):0;
 				person(ctx,false,-gap,0,scale,0,together,kiss>.5);
@@ -322,6 +342,7 @@
 					}
 				}
 			}
+			ctx.globalAlpha=1;
 			if(!reduced){
 				for(let i=0;i<54;i++){
 					const y=((i*.618+clock*(.033+.001*(i%20)))%1)*h-ground;
@@ -330,6 +351,11 @@
 				}
 			}
 			ctx.restore();
+			if(opening){
+				const glow=ctx.createRadialGradient(w/2,ground-90*u,0,w/2,ground-90*u,Math.hypot(w,h)*.72);
+				glow.addColorStop(0,"#fffdf3");glow.addColorStop(1,"#ffe5cc40");
+				ctx.save();ctx.globalAlpha=light;ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);ctx.restore();
+			}
 			if(mode==="exit"&&!reduced){
 				ctx.fillStyle="rgba(255,252,246,"+ease(elapsed/1.3)+")";ctx.fillRect(0,0,w,h);
 			}

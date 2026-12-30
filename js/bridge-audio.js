@@ -9,6 +9,7 @@
 		const events = new AbortController();
 		let ctx, bus, music, cue, closed = false, reading = false;
 		let pulse, pulseStart;
+		let viewingPhotos = false, photoPulse;
 		const failed = new Set();
 
 		function label() {
@@ -43,12 +44,24 @@
 			if (beat) beat.currentTime = (ctx.currentTime - pulseStart) * 1000;
 		}
 		function startPulse() {
-			if (closed || pulse || track !== "ending" || !buffers.heartbeat) return;
+			if (closed || !buffers.heartbeat) return;
 			// A quiet-to-quiet second of the garden recording, with peaks at 160 and 410 ms.
+			if (viewingPhotos && !photoPulse) {
+				photoPulse = play("heartbeat", 0, 1, true, .85, 1.85);
+				adjust(photoPulse.gain, .32, .18);
+			}
+			if (pulse || track !== "ending") return;
 			pulseStart = ctx.currentTime;
 			pulse = play("heartbeat", .24, 1, true, .85, 1.85);
 			pulse.gain.gain.setTargetAtTime(.12, pulseStart + 5.5, 1.6);
 			requestAnimationFrame(syncPulse);
+		}
+		function fadePhotoPulse() {
+			viewingPhotos = false;
+			if (!photoPulse) return;
+			adjust(photoPulse.gain, 0, .25);
+			photoPulse.source.stop(ctx.currentTime + 1.5);
+			photoPulse = null;
 		}
 		function fadeOut(seconds) {
 			if (!music) return;
@@ -156,7 +169,13 @@
 					music.name = "garden";
 					adjust(music.gain, .44, .65);
 				}
-				play("heartbeat", .46);
+				viewingPhotos = true;
+				startPulse();
+			},
+			openGardenNote() {
+				fadePhotoPulse();
+				reading = true;
+				if (music) adjust(music.gain, .20, .4);
 			},
 			letter() {
 				reading = true;
@@ -165,6 +184,7 @@
 				play("letter", .32);
 			},
 			ending(next) {
+				fadePhotoPulse();
 				bind(next);
 				track = "ending";
 				start();
@@ -173,6 +193,7 @@
 			},
 			close() {
 				if (closed) return;
+				fadePhotoPulse();
 				closed = true;
 				events.abort();
 				if (!ctx) return;

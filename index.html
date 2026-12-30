@@ -90,7 +90,15 @@
 		<div class="city west">Pittsburgh</div>
 		<div class="city east">Manila</div>
 		<div class="hint" role="status"></div>
-		<button type="button" class="last-door" hidden aria-label="Walk through the door together and read your letter"></button>
+		<button type="button" class="bridge-letter" hidden aria-controls="love-letter">
+			<svg viewBox="0 0 84 58" aria-hidden="true" fill="#fff9ed" stroke="#662d39" stroke-width="2.3" stroke-linejoin="round">
+				<rect x="3" y="4" width="78" height="50" rx="5"/>
+				<path d="M5 52 42 24 79 52" fill="#ffe7cd"/>
+				<path d="M4 7 42 35 80 7" fill="#fff9ed"/>
+				<path d="M42 42 C19 27 38 20 42 28 C47 19 64 28 42 42Z" fill="#c62440" stroke="#a42036"/>
+			</svg>
+			Read my letter
+		</button>
 		<div id="trail" hidden>
 		 <button id="book">Album <span></span></button>
 		 <div id="trailTitle" aria-live="polite"><small id="which"></small><div id="stopName"></div></div>
@@ -135,16 +143,16 @@
 				<div id="gardenHelp"></div>
 				<div id="gardenButtons">
 					<button id="gardenAct">Open the door</button>
-					<button id="gardenExit" hidden>Read my letter →</button>
+					<button id="gardenExit" hidden>One last door →</button>
 				</div>
 			</div>
 		</div>
-		<div class="paper" hidden>
+		<div class="paper" id="love-letter" hidden>
 			<article aria-label="A letter for Mary Ann">
 				<h2></h2>
 				<div class="lines"></div>
 				<p class="signature"></p>
-				<button type="button" class="finish">Continue ♥</button>
+				<button type="button" class="finish">Open the door together ♥</button>
 			</article>
 		</div>
 	</section>

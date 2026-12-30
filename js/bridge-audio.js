@@ -119,6 +119,7 @@
 				return () => ctx.currentTime - started;
 			},
 			settle() {
+				reading = false;
 				if (music) adjust(music.gain, .36, 1.3);
 			},
 			garden() {

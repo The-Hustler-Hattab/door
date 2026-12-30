@@ -41,7 +41,7 @@
 }
 #bridge button {cursor:pointer;touch-action:manipulation}
 #bridge button:focus-visible {outline:2px solid #a91c34;outline-offset:4px}
-#bridge .piece, #bridge .last-door {
+#bridge .piece, #bridge .bridge-letter {
 	position:absolute;
 	transform:translate(-50%,-50%);
 	padding:0;border:0;background:transparent;
@@ -76,10 +76,22 @@
 	font-weight:400;
 	animation-delay:2.5s;
 }
-#bridge .last-door {
-	top:82%;left:50%;
-	width:clamp(55px,10vmin,130px);
-	height:clamp(48px,15vh,180px);
+#bridge .bridge-letter {
+	top:84%;left:50%;
+	display:flex;flex-direction:column;align-items:center;gap:3px;
+	color:#a32547;font:600 clamp(14px,2.1vh,20px)/1.2 system-ui,sans-serif;
+	min-height:44px;border-radius:10px;white-space:nowrap;
+	animation:soft-light .65s both;
+}
+#bridge .bridge-letter svg {
+	width:clamp(54px,10vh,98px);transform:rotate(-5deg);
+	filter:drop-shadow(0 4px 4px #812a351a);
+	transition:transform .22s;
+}
+#bridge .bridge-letter:is(:hover,:focus-visible) svg {transform:translateY(-3px) rotate(0)}
+@media (max-height:450px) {
+	#bridge .bridge-letter {flex-direction:row;gap:10px}
+	#bridge .bridge-letter svg {width:44px}
 }
 @media (max-height:450px) {
 	#bridge .message {top:3%;font-size:4.3vh}
@@ -179,6 +191,8 @@
 	animation-delay: .85s;
 }
 #bridge .paper article { animation: letter-in .9s cubic-bezier(.22,.68,.2,1) both; }
+#bridge .paper.closing {animation:letter-out .55s ease-in both}
+@keyframes letter-out { to { opacity:0; } }
 @keyframes letter-in {
 	from { opacity: 0; transform: translateY(18px) scale(.98); }
 	to { opacity: 1; transform: none; }
@@ -243,10 +257,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
 	#bridge.arriving, #bridge.arriving header, #bridge.arriving .pieces, #bridge.arriving .city,
-	#bridge .message, #bridge .paper, #bridge .paper article,
+	#bridge .message, #bridge .paper, #bridge .paper.closing, #bridge .paper article,
+	#bridge .bridge-letter,
 	.at-ending #end_hearts, .at-ending #end_title, .at-ending #replay_button {
 		animation: none;
 	}
 	#bridge.arriving::after { display:none; }
+	#bridge .bridge-letter svg {transition:none}
 	#bridge .piece::before, #bridge .message p, #bridge .message strong { animation:none; }
 }

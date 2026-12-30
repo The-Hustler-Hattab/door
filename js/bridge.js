@@ -17,7 +17,7 @@
 		const get = selector => scene.querySelector(selector);
 		const canvas = get("canvas"), ctx = canvas.getContext("2d");
 		const cities = [get(".west"), get(".east")];
-		const door = get(".last-door"), paper = get(".paper"), hint = get(".hint");
+		const envelope = get(".bridge-letter"), paper = get(".paper"), hint = get(".hint");
 		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const events = new AbortController();
 		const listen = (node, event, fn) => node.addEventListener(event, fn, {signal: events.signal});
@@ -50,7 +50,7 @@
 		get("header").hidden = false;
 		cities.forEach(city => city.hidden = false);
 		hint.hidden = false;
-		get(".message").hidden = door.hidden = paper.hidden = true;
+		get(".message").hidden = envelope.hidden = paper.hidden = true;
 		get(".pieces").hidden = false;
 		get(".pieces").replaceChildren();
 		get(".progress").replaceChildren();
@@ -85,9 +85,6 @@
 			hint.textContent = name + "  ·  " + count + "/6  ·  Tap a heart or use the arrow keys";
 		}
 		select(0);
-		if (window.beginMemoryWalk) {
-			door.setAttribute("aria-label", "Walk through the door together and see our photographs");
-		}
 
 		function release() { held.clear(); }
 		listen(window, "blur", release);
@@ -218,13 +215,17 @@
 				sound.settle();
 				get(".message").hidden = false;
 			} else if (phase==="message" && phaseTime>(reduced ? .3 : 3.9)) {
-				advance("door");
-				door.hidden = false;
-				door.focus({preventScroll:true});
-				hint.hidden = false;
-				hint.textContent = "Open the door together ♥";
+				advance("envelope");
+				envelope.hidden = false;
+				envelope.focus({preventScroll:true});
+			} else if (phase==="door" && phaseTime>(reduced ? .05 : .75)) {
+				paper.hidden = true;
+				paper.classList.remove("closing");
+				sound.play("heart", .15);
+				advance("enter");
 			} else if (phase==="enter" && phaseTime>(reduced ? .15 : 1.7)) {
-				startMemories();
+				if (window.beginMemoryWalk) startMemories();
+				else finishGame();
 			}
 			for (let i = sparks.length - 1; i >= 0; i--) {
 				const s = sparks[i];
@@ -246,40 +247,24 @@
 			}
 		}
 
-		listen(door, "click", () => {
-			if (phase !== "door") return;
-			sound.start();
-			sound.play("heart", .15);
-			door.hidden = true;
-			hint.hidden = true;
-			phase = "enter";
-			phaseTime = 0;
-		});
 		function startMemories() {
-			if (!window.beginMemoryWalk) {
-				readLetter();
-				return;
-			}
 			phase = "memories";
 			scene.classList.remove("arriving");
 			scene.classList.add("inWalk");
 			for (const selector of ["header", ".message", ".west", ".east", ".hint", ".pieces"]) {
 				get(selector).hidden = true;
 			}
-			const endMemories = () => {
-				scene.classList.remove("inWalk");
-				readLetter();
-				draw();
-			};
 			if (direct === "garden" && window.visitSecretGarden) {
-				window.visitSecretGarden(ctx, canvas, sound, reduced, endMemories);
+				window.visitSecretGarden(ctx, canvas, sound, reduced, finishGame);
 			} else {
-				window.beginMemoryWalk(ctx, canvas, sound, reduced, endMemories, {oval, stroke, accessory, clamp});
+				window.beginMemoryWalk(ctx, canvas, sound, reduced, finishGame, {oval, stroke, accessory, clamp});
 			}
 		}
 
-		function readLetter() {
-			phase = "letter";
+		listen(envelope, "click", () => {
+			if (phase !== "envelope") return;
+			advance("letter");
+			sound.start();
 			sound.letter();
 			const letter = window.bridgeLetter;
 			get("h2").textContent = letter.greeting;
@@ -289,20 +274,29 @@
 				return p;
 			}));
 			get(".signature").textContent = letter.signature;
-			door.hidden = true;
+			envelope.hidden = true;
+			paper.inert = false;
 			paper.hidden = false;
 			paper.scrollTop = 0;
 			get("article").tabIndex = -1;
 			get("article").focus({preventScroll:true});
-		}
+		});
 		listen(get(".finish"), "click", () => {
 			if (phase !== "letter") return;
+			advance("door");
+			sound.start();
+			sound.settle();
+			paper.inert = true;
+			paper.classList.add("closing");
+		});
+
+		function finishGame() {
 			phase = "ending";
 			events.abort();
 			sound.ending(document.getElementById("end_sound"));
+			scene.classList.remove("inWalk");
 			scene.inert = true;
-			// Leave the two travelers together behind the fading letter.
-			draw();
+			get(".message").hidden = true;
 			hint.hidden = true;
 			const showEnd = onFinish();
 			const finish = () => {
@@ -314,18 +308,16 @@
 				hint.hidden = false;
 				showEnd();
 			};
-			// Let the couple reappear briefly, then dissolve into the final greeting.
+			// Fade the last visible frame directly into the Valentine.
 			if (typeof scene.animate !== "function") {
 				finish();
 				return;
 			}
-			const veil = !reduced && paper.animate([{opacity:1},{opacity:0}],
-				{duration:720, easing:"ease-in-out", fill:"forwards"});
 			const dissolve = scene.animate([{opacity:1},{opacity:0}], {
-				delay: reduced ? 0 : 1050, duration: reduced ? 180 : 1450, easing:"ease-in-out"
+				duration: reduced ? 180 : 1150, easing:"ease-in-out"
 			});
-			dissolve.finished.then(finish, finish).then(() => { if (veil) veil.cancel(); });
-		});
+			dissolve.finished.then(finish, finish);
+		}
 
 		function resize() {
 			const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -347,7 +339,7 @@
 		}
 		function draw() {
 			const clock = reduced ? 0 : time;
-			const reunion = ["together","infinity","message","door","enter","letter","ending"].includes(phase);
+			const reunion = ["together","infinity","message","envelope","letter","door","enter"].includes(phase);
 			const fade = !reunion ? 0 : phase==="together" && !reduced ? smooth(phaseTime/1.25) : 1;
 			ctx.fillStyle="#fff";
 			ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -379,7 +371,7 @@
 			}
 			const center = canvas.width/2, feet = deck*sy;
 			const entering = phase==="enter" && !reduced;
-			const travel = phase==="letter" ? 1 : entering ? smooth((phaseTime-.35)/1.1) : 0;
+			const travel = entering ? smooth((phaseTime-.35)/1.1) : 0;
 			const doorY = .894*canvas.height;
 			if (phase==="door" || phase==="enter") {
 				const amount = entering ? 1 : reduced ? 1 : smooth(phaseTime/.6);
@@ -441,13 +433,13 @@
 			const dt = lastTime ? Math.min(.05, (now-lastTime)/1000) : 0;
 			lastTime = now;
 			update(dt);
-			if (phase === "memories") return;
-			draw();
-			if (phase !== "letter") requestAnimationFrame(frame);
+			if (phase === "memories" || phase === "ending") return;
+			if (phase !== "letter") draw();
+			requestAnimationFrame(frame);
 		}
 		listen(window, "resize", resize);
 		resize();
-		if (direct) startMemories();
+		if (direct && window.beginMemoryWalk) startMemories();
 		else requestAnimationFrame(frame);
 	};
 

@@ -31,6 +31,7 @@
 		let lastTime, sx, sy, unit, skylineScale, background;
 		let cueTime = null;
 		let physicsTime = 0;
+		let lastStep = -Infinity;
 		const world = {width:W, height:H, circles:[]};
 		for (const p of players) p.actor = new Peep(p, world);
 		const sparks = [], pieces = [];
@@ -120,6 +121,23 @@
 			}
 		}
 
+		// The costumed sprites skip Peep's draw-time sounds. Use actual movement
+		// so a held key at the edge, a resize or a repeated frame stays silent.
+		function footstep(volume) {
+			// Both travelers can land at once during the crossing.
+			if (time-lastStep < .15 || !sound.enabled()) return;
+			lastStep = time;
+			createjs.Sound.play("step", {volume});
+		}
+		function stride(p, distance, audible) {
+			// Frame 4 is the first landing in each nine-frame walking cycle.
+			const before = p.stride;
+			p.stride += distance * .065 * 2.8;
+			if (audible && Math.floor((before+6)/9) < Math.floor((p.stride+6)/9)) {
+				footstep(phase==="walk" ? .4 : .5);
+			}
+		}
+
 		// Travel in screen space to keep diagonals and speed consistent after rotation.
 		function walk(p, dx, dy, distance) {
 			const length = Math.hypot(dx * sx, dy * sy);
@@ -128,7 +146,7 @@
 			p.x += dx * fraction;
 			p.y += dy * fraction;
 			if (Math.abs(dx) > .01) p.facing = Math.sign(dx);
-			p.stride += fraction * length / unit * .065;
+			stride(p, fraction * length / unit, !reduced);
 			return fraction === 1;
 		}
 
@@ -157,7 +175,7 @@
 			if (!dy && Math.abs(a.vel.y)<.1) a.vel.y = 0;
 			const dist = Math.hypot(x-p.x,y-p.y);
 			if (Math.abs(x-p.x)>.1) p.facing = Math.sign(x-p.x);
-			p.stride += dist*.065;
+			stride(p, dist, dx!==0 || dy!==0);
 			p.x=x; p.y=y;
 			const piece = pieces.find(item => item.side===active && !item.button.hidden &&
 				Math.hypot(item.x-p.x,item.y-p.y)<28);
@@ -170,6 +188,9 @@
 		function advance(next) {
 			phase = next;
 			phaseTime = 0;
+		}
+		function doorTravel(seconds) {
+			return smooth((seconds-.35)/1.1);
 		}
 		function update(dt) {
 			time += dt;
@@ -223,9 +244,15 @@
 				paper.classList.remove("closing");
 				sound.play("heart", .15);
 				advance("enter");
-			} else if (phase==="enter" && phaseTime>(reduced ? .15 : 1.7)) {
-				if (window.beginMemoryWalk) startMemories();
-				else finishGame();
+			} else if (phase==="enter") {
+				if (!reduced) {
+					const before = doorTravel(phaseTime-dt)*15, now = doorTravel(phaseTime)*15;
+					if ((before<3 && now>=3) || (before<8 && now>=8)) footstep(.35);
+				}
+				if (phaseTime>(reduced ? .15 : 1.7)) {
+					if (window.beginMemoryWalk) startMemories();
+					else finishGame();
+				}
 			}
 			for (let i = sparks.length - 1; i >= 0; i--) {
 				const s = sparks[i];
@@ -371,7 +398,7 @@
 			}
 			const center = canvas.width/2, feet = deck*sy;
 			const entering = phase==="enter" && !reduced;
-			const travel = entering ? smooth((phaseTime-.35)/1.1) : 0;
+			const travel = entering ? doorTravel(phaseTime) : 0;
 			const doorY = .894*canvas.height;
 			if (phase==="door" || phase==="enter") {
 				const amount = entering ? 1 : reduced ? 1 : smooth(phaseTime/.6);
@@ -417,7 +444,7 @@
 				a.direction = reunion ? (side ? -1 : 1) : p.facing;
 				const walking = phase==="walk" || entering ||
 					(phase==="collect" && active===side && (target || held.size));
-				a.frame = reduced || !walking ? 0 : 1+Math.floor((entering ? travel*15 : p.stride*2.8)%9);
+				a.frame = reduced || !walking ? 0 : 1+Math.floor((entering ? travel*15 : p.stride)%9);
 				if (phase!=="collect" || reduced || active!==side) {a.sway=0;a.bounce=1;}
 				a.drawShadow(ctx);
 				a.draw(ctx,c=>accessory(c,side,reunion));
